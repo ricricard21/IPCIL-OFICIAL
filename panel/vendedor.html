@@ -2519,7 +2519,7 @@
           <table class="sheet-table">
             <thead>
               <tr>
-                <th class="row-color-checkbox-th"></th>
+                <th class="row-color-checkbox-th">${cursoId ? `<input type="checkbox" class="row-color-checkbox" data-check-todos="${cursoId}" title="Seleccionar todos los alumnos de este curso">` : ''}</th>
                 <th style="width:40px">#</th>
                 <th style="width:230px">Nombre</th>
                 <th style="width:140px">Teléfono</th>
@@ -2642,7 +2642,7 @@
   // ═══════════════════════════════════════════════════════════
   function bindColorFilaEvents() {
     // Checkbox de cada fila (con soporte shift+click para rango)
-    document.querySelectorAll(".row-color-checkbox").forEach(cb => {
+    document.querySelectorAll(".row-color-checkbox[data-check-alumno]").forEach(cb => {
       if (cb.dataset.bound === "1") return;
       cb.dataset.bound = "1";
       cb.addEventListener("click", (e) => {
@@ -2650,6 +2650,24 @@
         const cursoId = cb.dataset.checkCurso;
         const shift = e.shiftKey;
         toggleCheckRow(alumnoId, cursoId, shift, cb.checked);
+      });
+    });
+
+    // Checkbox maestro del encabezado → marca o desmarca todas las filas del curso
+    document.querySelectorAll("[data-check-todos]").forEach(cb => {
+      if (cb.dataset.bound === "1") return;
+      cb.dataset.bound = "1";
+      cb.addEventListener("click", () => {
+        const cursoId = cb.dataset.checkTodos;
+        const marcar = cb.checked;
+        document.querySelectorAll(`.row-color-checkbox[data-check-curso="${cursoId}"]`).forEach(fila => {
+          fila.checked = marcar;
+          const id = fila.dataset.checkAlumno;
+          if (marcar) filasSeleccionadas.add(id);
+          else filasSeleccionadas.delete(id);
+        });
+        lastCheckedAlumnoId = null;
+        actualizarUIColor(cursoId);
       });
     });
 
@@ -2734,6 +2752,14 @@
       btn.title = count === 0
         ? "Selecciona filas con el checkbox para pintarlas"
         : `Aplicar color a ${count} fila${count === 1 ? "" : "s"}`;
+    }
+    // Sincroniza el checkbox maestro del encabezado con lo que haya marcado abajo
+    const maestro = document.querySelector(`[data-check-todos="${cursoId}"]`);
+    if (maestro) {
+      const total = document.querySelectorAll(`.row-color-checkbox[data-check-curso="${cursoId}"]`).length;
+      maestro.checked = total > 0 && count === total;
+      maestro.indeterminate = count > 0 && count < total;
+      maestro.title = maestro.checked ? "Quitar la selección de todos" : "Seleccionar todos los alumnos de este curso";
     }
   }
 
