@@ -662,6 +662,55 @@
     margin-bottom: 6px;
   }
 
+  /* Aviso del buscador: el alumno está en otra fecha de apertura */
+  .aviso-otras-aperturas {
+    margin: 12px 20px 4px;
+    padding: 12px 14px;
+    background: #fffbeb;
+    border: 1px solid #fcd34d;
+    border-radius: 10px;
+  }
+  .aviso-otras-titulo {
+    font-size: 12px;
+    font-weight: 700;
+    color: #92400e;
+    margin-bottom: 8px;
+  }
+  .aviso-otras-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .btn-ir-apertura {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 10px;
+    font-size: 12px;
+    font-weight: 600;
+    color: #0b4ea2;
+    background: #fff;
+    border: 1px solid #bfdbfe;
+    border-radius: 8px;
+    cursor: pointer;
+    font-family: inherit;
+  }
+  .btn-ir-apertura:hover {
+    background: #eff6ff;
+    border-color: #0b4ea2;
+  }
+  .ir-apertura-count {
+    display: inline-block;
+    min-width: 18px;
+    padding: 1px 5px;
+    font-size: 11px;
+    font-weight: 700;
+    color: #fff;
+    background: #0b4ea2;
+    border-radius: 999px;
+    text-align: center;
+  }
+
   /* ═══════════════════════════════════════════════
      COLOR DE FILA (Excel-style) — v1.0
      ═══════════════════════════════════════════════ */
@@ -2392,17 +2441,59 @@
       return;
     }
 
-    const search = (document.getElementById("search-alumno")?.value || "").toLowerCase();
+    const search = (document.getElementById("search-alumno")?.value || "").trim().toLowerCase();
+    // Solo los dígitos de lo que escribió, para que el teléfono se encuentre
+    // sin importar espacios, guiones o el +52 ("552 726" halla "+52 5527263599")
+    const searchDigitos = search.replace(/\D/g, "");
+
+    function coincideAlumno(a) {
+      if (!search) return true;
+      if ((a.nombre || "").toLowerCase().includes(search)) return true;
+      if ((a.email || "").toLowerCase().includes(search)) return true;
+      if (searchDigitos.length >= 3) {
+        const tel = String(a.telefono || "").replace(/\D/g, "");
+        if (tel) {
+          if (tel.includes(searchDigitos)) return true;
+          // Un lado puede traer la lada (+52) y el otro no: se comparan los
+          // últimos 10 dígitos, que son los que identifican al número en México
+          const cola = s => (s.length > 10 ? s.slice(-10) : s);
+          if (cola(tel).includes(cola(searchDigitos))) return true;
+        }
+      }
+      return false;
+    }
 
     // Filtrar alumnos de la apertura actual
     let alumnosAp = alumnos.filter(a => getAperturaKey(a) === aperturaActual);
     let pendientesAp = pendingNewRows.filter(r => (r.aperturaKey || "sin-asignar") === aperturaActual);
 
+    if (search) alumnosAp = alumnosAp.filter(coincideAlumno);
+
+    // Con búsqueda activa, avisa si el alumno está en OTRAS fechas de apertura.
+    // No se mezclan en la tabla a propósito: los envíos y el link de grupo van
+    // atados a la apertura abierta, así que se ofrece saltar a esa fecha.
+    let avisoOtrasAperturas = "";
     if (search) {
-      alumnosAp = alumnosAp.filter(a =>
-        (a.nombre || "").toLowerCase().includes(search) ||
-        (a.email || "").toLowerCase().includes(search)
-      );
+      const otras = new Map();
+      alumnos.forEach(a => {
+        const k = getAperturaKey(a);
+        if (k === aperturaActual) return;
+        if (!coincideAlumno(a)) return;
+        otras.set(k, (otras.get(k) || 0) + 1);
+      });
+      if (otras.size > 0) {
+        const chips = [...otras.entries()]
+          .sort((x, y) => (x[0] > y[0] ? -1 : 1))
+          .map(([k, n]) => `<button type="button" class="btn-ir-apertura" data-ir-apertura="${k}">
+              ${k === "sin-asignar" ? "📋" : "📅"} ${labelApertura(k)}
+              <span class="ir-apertura-count">${n}</span>
+            </button>`).join("");
+        const totalOtras = [...otras.values()].reduce((s, n) => s + n, 0);
+        avisoOtrasAperturas = `<div class="aviso-otras-aperturas">
+          <div class="aviso-otras-titulo">🔎 ${totalOtras} coincidencia${totalOtras === 1 ? "" : "s"} en otras fechas de apertura</div>
+          <div class="aviso-otras-chips">${chips}</div>
+        </div>`;
+      }
     }
 
     // Agrupar por curso
@@ -2419,9 +2510,9 @@
     });
 
     if (porCurso.size === 0) {
-      cont.innerHTML = `<div class="empty-apertura">
-        <strong>${labelApertura(aperturaActual)} — sin alumnos</strong>
-        Agrega alumnos a esta apertura con el botón "+" abajo
+      cont.innerHTML = avisoOtrasAperturas + `<div class="empty-apertura">
+        <strong>${labelApertura(aperturaActual)} — ${search ? "sin coincidencias" : "sin alumnos"}</strong>
+        ${search ? "Ningún alumno de esta fecha coincide con la búsqueda." : `Agrega alumnos a esta apertura con el botón "+" abajo`}
       </div>
       <button class="btn btn-primary" id="btn-add-row" style="margin:0 20px 20px;display:flex;align-items:center;gap:6px">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 5v14M5 12h14"/></svg>
@@ -2547,7 +2638,7 @@
       </button>
     </div>`;
 
-    cont.innerHTML = html;
+    cont.innerHTML = avisoOtrasAperturas + html;
     bindBloqueEvents();
   }
 
@@ -2630,6 +2721,18 @@
       btnAdd.dataset.bound = "1";
       btnAdd.addEventListener("click", () => agregarFilaPendiente(null));
     }
+
+    // Chips del aviso de búsqueda → saltar a la apertura donde sí está el alumno
+    document.querySelectorAll("[data-ir-apertura]").forEach(btn => {
+      if (btn.dataset.bound === "1") return;
+      btn.dataset.bound = "1";
+      btn.addEventListener("click", () => {
+        aperturaActual = btn.dataset.irApertura;
+        renderTabsAperturas();
+        renderBloques();
+        document.getElementById("aperturas-bloques")?.scrollIntoView({ behavior: "smooth", block: "start" });
+      });
+    });
 
     // ─── COLOR DE FILA (v1.0) ───
     bindColorFilaEvents();
