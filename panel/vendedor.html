@@ -2583,7 +2583,7 @@
         </td>
         <td class="cf-acciones-td">
           <button class="btn-mini" data-ver-cliente="${escapeHtml(c.llave)}">Ver cursos</button>
-          ${tel ? `<button class="btn-mini-wa" data-wa-cliente="${escapeHtml(waDig)}">WhatsApp</button>` : ""}
+          ${tel ? `<button class="btn-mini-wa" data-wa-cliente="${escapeHtml(c.llave)}">WhatsApp</button>` : ""}
         </td>
       </tr>
       <tr class="hidden" data-detalle="${escapeHtml(c.llave)}">
@@ -2663,7 +2663,9 @@
     cont.querySelectorAll("[data-wa-cliente]").forEach(b => {
       b.addEventListener("click", () => {
         const c = lista.find(x => x.llave === b.dataset.waCliente);
-        if (c) abrirModalWaFiel(c);
+        // Si no aparece, es un error nuestro: mejor decirlo que no hacer nada
+        if (!c) { toast("No se encontró el cliente en la lista", "error"); return; }
+        abrirModalWaFiel(c);
       });
     });
   }
