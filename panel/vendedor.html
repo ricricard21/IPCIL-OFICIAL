@@ -2418,7 +2418,29 @@
     return null;
   }
 
+  // Cursos con apertura programada de hoy en adelante. Solo eso se le puede
+  // ofrecer de verdad: el resto del catálogo no tiene fecha, así que sugerirlo
+  // es ruido (eran 58 cursos para un cliente, imposible de usar).
+  function cursosProgramados() {
+    const hoy = new Date();
+    hoy.setHours(0, 0, 0, 0);
+    const mapa = new Map();                       // cursoId → fecha más próxima
+    (aperturasVend || []).forEach(a => {
+      if (a.estado === "cancelado" || !a.cursoId || !Array.isArray(a.sesiones)) return;
+      const fechas = a.sesiones
+        .map(s => s.fecha?.toDate?.() || new Date(s.fecha))
+        .filter(d => d instanceof Date && !isNaN(d))
+        .sort((x, y) => x - y);
+      const primera = fechas[0];
+      if (!primera || primera < hoy) return;
+      const previa = mapa.get(a.cursoId);
+      if (!previa || primera < previa) mapa.set(a.cursoId, primera);
+    });
+    return mapa;
+  }
+
   function agruparClientes() {
+    const programados = cursosProgramados();
     const mapa = new Map();
     alumnos.forEach(a => {
       const k = llaveCliente(a);
@@ -2446,9 +2468,12 @@
         diasSinComprar: ultima ? Math.floor((hoy - ultima) / 86400000) : null,
         ultimoCurso: cursoUlt?.nombre || "—",
         ultimoCursoId: ultimaCompra?.cursoId || "",
-        // Lo que SÍ se le puede ofrecer: el catálogo vigente menos lo que ya
-        // compró. Sin esto se le estaría vendiendo lo que ya tomó.
-        porOfrecer: cursos.filter(x => !tomados.has(x.id))
+        // Lo que SÍ se le puede ofrecer: de los cursos con fecha programada,
+        // los que todavía no ha tomado. Ordenados por la fecha más próxima.
+        porOfrecer: cursos
+          .filter(x => programados.has(x.id) && !tomados.has(x.id))
+          .map(x => ({ ...x, inicia: programados.get(x.id) }))
+          .sort((x, y) => x.inicia - y.inicia)
       };
     });
   }
@@ -2558,8 +2583,11 @@
             <div>
               <div class="cf-detalle-titulo ofrecer">Le puedes ofrecer · ${c.porOfrecer.length}</div>
               ${c.porOfrecer.length
-                ? c.porOfrecer.map(x => `<div class="cf-detalle-item">${escapeHtml(x.nombre)}</div>`).join("")
-                : `<div class="cf-detalle-item celda-mute">Ya tomó todo el catálogo vigente.</div>`}
+                ? c.porOfrecer.map(x => `<div class="cf-detalle-item">
+                    ${escapeHtml(x.nombre)}
+                    <span class="celda-mute"> · inicia ${formatFecha(x.inicia)}</span>
+                  </div>`).join("")
+                : `<div class="cf-detalle-item celda-mute">De los cursos con fecha programada, ya los tomó todos.</div>`}
             </div>
           </div>
         </td>
@@ -2614,10 +2642,73 @@
     });
     cont.querySelectorAll("[data-wa-cliente]").forEach(b => {
       b.addEventListener("click", () => {
-        const tel = b.dataset.waCliente;
-        window.open(`https://wa.me/${tel.length === 10 ? "52" + tel : tel}`, "_blank");
+        const c = lista.find(x => x.llave === b.dataset.waCliente);
+        if (c) abrirModalWaFiel(c);
       });
     });
+  }
+
+  // Envío por WATI desde Clientes fieles. Reusa el modal del registro de
+  // ventas, pero abierto en "Invitar a curso" y con el combo acotado a los
+  // cursos programados que este cliente todavía no ha tomado.
+  function abrirModalWaFiel(c) {
+    if (!whatsappVinculado()) { abrirModalVincularWA(); return; }
+    if (!c.porOfrecer.length) {
+      toast("De los cursos con fecha programada, ya los tomó todos", "warn");
+      return;
+    }
+    const telDig = waDirectoNormalizarTel(c.telefono);
+    if (!telDig) { toast("Este cliente no tiene un teléfono válido", "error"); return; }
+
+    const ultima = c.compras.find(a => (a.creadoEn?.toMillis?.() || 0) === c.ultimaMs) || c.compras[0];
+    // El backend exige un cursoId de referencia; si ninguna compra lo trae, el
+    // envío fallaría en silencio, así que mejor decirlo aquí
+    const refCurso = c.ultimoCursoId || ultima?.cursoId || c.compras.map(a => a.cursoId).find(Boolean);
+    if (!refCurso || !ultima?.id) {
+      toast("Este cliente no tiene una compra con curso asignado", "error");
+      return;
+    }
+    waDirectoModoFiel = true;
+    waDirectoCursoId = refCurso;
+    waDirectoCursoNombre = c.nombre;
+    waDirectoBloqueEl = null;
+    waDirectoAlumnos = [{
+      bloqueado: false, disponible: "", id: ultima?.id,
+      nombre: c.nombre, telRaw: c.telefono || "", tel: telDig, telValido: true
+    }];
+
+    document.getElementById("waDirectoCursoNombre").textContent =
+      `${c.nombre} · ${c.total} curso${c.total === 1 ? "" : "s"} tomados`;
+
+    const sel = document.getElementById("invCursoSelect");
+    sel.innerHTML = '<option value="">— Elige un curso —</option>' +
+      c.porOfrecer.map(x => `<option value="${x.id}">${escapeHtml(x.nombre)} · inicia ${formatFecha(x.inicia)}</option>`).join("");
+
+    invDescuentoActual = "50";
+    document.querySelectorAll("#invDescuentos .wa-desc-chip").forEach(ch =>
+      ch.classList.toggle("active", ch.dataset.invdesc === "50"));
+
+    const res = document.getElementById("waDirectoResultado");
+    res.className = "wa-directo-resultado";
+    res.textContent = "";
+    document.getElementById("waDirectoLinkError").textContent = "";
+
+    waDirectoSetTipo("invitacion");
+    pintarListaWaFiel();
+    document.getElementById("waDirectoOverlay").classList.add("open");
+  }
+
+  // El modal normal arma su lista desde el DOM del bloque de ventas; aquí hay
+  // un solo destinatario, así que se pinta a mano.
+  function pintarListaWaFiel() {
+    const cont = document.getElementById("waDirectoLista");
+    if (!cont) return;
+    cont.innerHTML = waDirectoAlumnos.map(a => `<div class="wa-directo-item">
+      <span class="nombre">${escapeHtml(a.nombre)}</span>
+      <span class="tel">📱 +${a.tel}</span>
+    </div>`).join("");
+    const btn = document.getElementById("waDirectoSend");
+    if (btn) { btn.disabled = false; btn.textContent = "Enviar a 1"; }
   }
 
   document.getElementById("fieles-buscar")?.addEventListener("input", renderFieles);
@@ -4337,6 +4428,7 @@
   // ═══════════════════════════════════════════════════════════
   let waDirectoAlumnos = []; // [{id, nombre, tel, telValido}]
   let waDirectoCursoId = null;
+  let waDirectoModoFiel = false;   // abierto desde Clientes fieles
   let waDirectoCursoNombre = "";
   let waDirectoBloqueEl = null;
   let waDirectoTipo = "grupo"; // grupo | membresia | invitacion | software
@@ -4368,6 +4460,9 @@
   }
 
   function waDirectoRecalcularLista() {
+    // Desde Clientes fieles el destinatario es uno solo y no sale del DOM de
+    // un bloque de ventas, así que no hay nada que recalcular.
+    if (waDirectoModoFiel) { pintarListaWaFiel(); return; }
     const bloque = waDirectoBloqueEl;
     let filas;
     const marcadas = bloque ? bloque.querySelectorAll("tr[data-alumno-id] .row-color-checkbox:checked") : [];
@@ -4432,6 +4527,7 @@
 
   function abrirModalWaDirecto(cursoId, cursoNombre, btnOrigen) {
     if (!whatsappVinculado()) { abrirModalVincularWA(); return; }
+    waDirectoModoFiel = false;
     waDirectoCursoId = cursoId;
     waDirectoCursoNombre = cursoNombre;
     waDirectoBloqueEl = btnOrigen.closest(".curso-bloque");
@@ -4478,6 +4574,7 @@
 
   function cerrarModalWaDirecto() {
     document.getElementById("waDirectoOverlay").classList.remove("open");
+    waDirectoModoFiel = false;
     waDirectoCursoId = null;
     waDirectoAlumnos = [];
     waDirectoBloqueEl = null;
