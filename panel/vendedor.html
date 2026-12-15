@@ -65,19 +65,100 @@
     color: var(--muted);
   }
 
-  /* Tabla de fieles: anchos estables y nombre de curso que no empuja */
-  .tabla-fieles { table-layout: fixed; }
-  .tabla-fieles td:first-child, .tabla-fieles th:first-child { width: 26%; }
-  .celda-curso {
+  /* ═══ Clientes fieles por antigüedad de la última compra ═══ */
+  .cf-tramo { border-bottom: 1px solid var(--border); }
+  .cf-tramo:last-child { border-bottom: 0; }
+
+  .cf-tramo-head {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    padding: 13px 20px;
+    font-family: inherit;
+    text-align: left;
+    background: #fff;
+    border: 0;
+    border-left: 4px solid #94a3b8;
+    cursor: pointer;
+  }
+  .cf-tramo-head:hover { background: #f8fafc; }
+  .cf-tramo.frio .cf-tramo-head { border-left-color: #dc2626; }
+  .cf-tramo.nover .cf-tramo-head { border-left-color: #cbd5e1; background: #f8fafc; }
+
+  .cf-flecha {
+    font-size: 19px;
+    line-height: 1;
+    color: var(--muted);
+    transition: transform .15s ease;
+  }
+  .cf-flecha.abierta { transform: rotate(90deg); }
+  .cf-tramo-label { font-size: 13.5px; font-weight: 700; color: var(--text); }
+  .cf-tramo-count {
+    min-width: 26px;
+    padding: 2px 9px;
+    font-size: 12px;
+    font-weight: 800;
+    color: #fff;
+    background: #0b4ea2;
+    border-radius: 999px;
+    text-align: center;
+  }
+  .cf-tramo.frio .cf-tramo-count { background: #dc2626; }
+  .cf-tramo.nover .cf-tramo-count { background: #94a3b8; }
+  .cf-tramo-detalle { flex: 1; font-size: 11.5px; color: var(--muted); }
+  .cf-copiar {
+    padding: 5px 11px;
+    font-size: 11.5px;
+    font-weight: 700;
+    color: #0b4ea2;
+    background: #eff6ff;
+    border: 1px solid #bfdbfe;
+    border-radius: 7px;
+    white-space: nowrap;
+  }
+  .cf-copiar:hover { background: #dbeafe; }
+
+  .cf-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+    gap: 10px;
+    padding: 4px 20px 18px;
+  }
+  .cf-card {
+    padding: 12px 13px;
+    background: #fff;
+    border: 1px solid var(--border);
+    border-radius: 11px;
+  }
+  .cf-card:hover { border-color: #0b4ea2; }
+  .cf-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 7px; }
+  .cf-dias { font-size: 11px; font-weight: 700; color: var(--muted); }
+  .cf-nombre {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--text);
+    line-height: 1.25;
+    overflow: hidden;
     display: -webkit-box;
     -webkit-line-clamp: 2;
     -webkit-box-orient: vertical;
-    overflow: hidden;
-    line-height: 1.3;
   }
-  .celda-acciones { text-align: right; white-space: nowrap; }
-  .celda-acciones .btn-mini { margin-right: 4px; }
-  .tabla-fieles tr.fila-fria td:first-child { box-shadow: inset 3px 0 0 #dc2626; }
+  .cf-sub { margin-top: 2px; font-size: 11.5px; color: var(--muted); }
+  .cf-curso {
+    margin-top: 6px;
+    font-size: 11.5px;
+    color: var(--muted);
+    line-height: 1.3;
+    overflow: hidden;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+  }
+  .cf-acciones { display: flex; gap: 6px; margin-top: 10px; }
+  .cf-acciones .btn-mini, .cf-acciones .btn-mini-wa { flex: 1; text-align: center; }
+  .cf-detalle { margin-top: 9px; padding-top: 9px; border-top: 1px dashed var(--border); }
+  .cf-detalle-item { font-size: 11.5px; padding: 2px 0; line-height: 1.35; }
   .fiel-chip {
     padding: 6px 12px;
     font-size: 12px;
@@ -1818,12 +1899,6 @@
             <button class="fiel-chip" data-fiel-min="3">3 o más</button>
             <button class="fiel-chip" data-fiel-min="5">5 o más</button>
           </div>
-          <div class="fieles-filtros" id="fieles-orden">
-            <span class="filtro-rotulo">Ordenar por</span>
-            <button class="fiel-chip active" data-fiel-orden="urgencia">A quién marcarle</button>
-            <button class="fiel-chip" data-fiel-orden="cursos">Más cursos</button>
-            <button class="fiel-chip" data-fiel-orden="reciente">Compra reciente</button>
-          </div>
           <input class="input" type="search" id="fieles-buscar" placeholder="Buscar cliente..." style="max-width:240px">
         </div>
         <div id="fieles-tabla"><div class="loading"><div class="spinner"></div><div class="loading-text">Cargando...</div></div></div>
@@ -2327,7 +2402,9 @@
   // CLIENTES FIELES — alumnos que han comprado más de una vez
   // ═══════════════════════════════════════════════════════════
   let fielesMin = 2;              // cuántos cursos mínimo para considerarlo fiel
-  let fielesOrden = "urgencia";   // urgencia | cursos | reciente
+  // Qué tramos de antigüedad están desplegados. Arranca con el primero útil:
+  // "hace 1 semana", que es justo al que se recurre cuando no hay a quién vender.
+  let fielesTramosAbiertos = new Set(["s1"]);
 
   // Teléfono mexicano legible: 5512345678 → 55 1234 5678
   function telBonito(raw) {
@@ -2401,23 +2478,6 @@
       );
     }
     // Primero los que más compran; a igualdad, el que lleva más tiempo sin comprar
-    // El orden por defecto responde "¿a quién le marco hoy?", no "¿quién compró
-    // más desde siempre?". A uno que te compró antier no hay nada que ofrecerle;
-    // el que lleva meses callado y ya te compró 14 veces es el que se está yendo.
-    // Prioridad = cursos ponderados por el tiempo que lleva sin comprar.
-    function urgencia(c) {
-      const d = c.diasSinComprar ?? 0;
-      const peso = d >= 120 ? 3 : d >= 60 ? 2.2 : d >= 30 ? 1.4 : d >= 14 ? 0.6 : 0.15;
-      return c.total * peso;
-    }
-    if (fielesOrden === "cursos") {
-      lista.sort((a, b) => b.total - a.total || (b.diasSinComprar ?? 0) - (a.diasSinComprar ?? 0));
-    } else if (fielesOrden === "reciente") {
-      lista.sort((a, b) => (b.ultimaMs || 0) - (a.ultimaMs || 0));
-    } else {
-      lista.sort((a, b) => urgencia(b) - urgencia(a) || b.total - a.total);
-    }
-
     if (kpis) {
       const recompras = fieles.reduce((s, c) => s + (c.total - 1), 0);
       const frios = fieles.filter(c => (c.diasSinComprar ?? 0) >= 60).length;
@@ -2442,71 +2502,116 @@
       return;
     }
 
-    const filas = lista.map(c => {
-      const d = c.diasSinComprar;
-      const clase = d === null ? "" : d >= 60 ? "frio" : d >= 30 ? "tibio" : "ok";
-      const txtDias = d === null ? "—" : d === 0 ? "hoy" : d === 1 ? "1 día" : `${d} días`;
-      // Un solo criterio para el subtexto: teléfono si es válido, si no el
-      // correo, y nada si lo capturado no es ni una cosa ni la otra
+    // ─── Agrupado por antigüedad de la última compra ───
+    // Es lo que se usa de verdad: el jueves que no hay a quién venderle, se
+    // abre un tramo y se saca la lista. A los de esta semana NO se les toca.
+    const TRAMOS = [
+      { id: "s0",  label: "Esta semana",        detalle: "acaban de comprar",   min: 0,   max: 7,    frio: false, nover: true },
+      { id: "s1",  label: "Hace 1 semana",      detalle: "8 a 14 días",         min: 8,   max: 14,   frio: false },
+      { id: "s2",  label: "Hace 2 semanas",     detalle: "15 a 21 días",        min: 15,  max: 21,   frio: false },
+      { id: "s3",  label: "Hace 3 semanas",     detalle: "22 a 30 días",        min: 22,  max: 30,   frio: false },
+      { id: "m1",  label: "Hace 1 a 2 meses",   detalle: "31 a 60 días",        min: 31,  max: 60,   frio: false },
+      { id: "m2",  label: "Hace 2 a 3 meses",   detalle: "61 a 90 días",        min: 61,  max: 90,   frio: true  },
+      { id: "m3",  label: "Hace 3 a 6 meses",   detalle: "91 a 180 días",       min: 91,  max: 180,  frio: true  },
+      { id: "m6",  label: "Más de 6 meses",     detalle: "181 días o más",      min: 181, max: 1e9,  frio: true  }
+    ];
+
+    const porTramo = TRAMOS.map(t => ({
+      ...t,
+      clientes: lista
+        .filter(c => { const d = c.diasSinComprar ?? 0; return d >= t.min && d <= t.max; })
+        .sort((a, b) => b.total - a.total)   // dentro del tramo, primero quien más compra
+    })).filter(t => t.clientes.length > 0);
+
+    const tarjeta = (c) => {
       const tel = telBonito(c.telefono);
       const sub = tel || (pareceEmail(c.email) ? c.email : "");
       const waDig = String(c.telefono || "").replace(/\D/g, "");
-      return `<tr class="${clase === "frio" ? "fila-fria" : ""}">
-        <td>
-          <div class="celda-fuerte">${escapeHtml(c.nombre)}</div>
-          ${sub ? `<div class="celda-mute">${escapeHtml(sub)}</div>` : ""}
-        </td>
-        <td style="text-align:center"><span class="pill-cursos ${c.total >= 5 ? "oro" : ""}">${c.total}</span></td>
-        <td>
-          <div class="celda-curso" title="${escapeHtml(c.ultimoCurso)}">${escapeHtml(c.ultimoCurso)}</div>
-          <div class="celda-mute">${c.ultimaMs ? formatFecha(new Date(c.ultimaMs)) : "—"}</div>
-        </td>
-        <td style="text-align:center"><span class="pill-dias ${clase}">${txtDias}</span></td>
-        <td class="celda-acciones">
+      const d = c.diasSinComprar;
+      return `<div class="cf-card">
+        <div class="cf-top">
+          <span class="pill-cursos ${c.total >= 5 ? "oro" : ""}">${c.total}</span>
+          <span class="cf-dias">${d === 0 ? "hoy" : d === 1 ? "ayer" : `hace ${d} días`}</span>
+        </div>
+        <div class="cf-nombre" title="${escapeHtml(c.nombre)}">${escapeHtml(c.nombre)}</div>
+        ${sub ? `<div class="cf-sub">${escapeHtml(sub)}</div>` : ""}
+        <div class="cf-curso" title="${escapeHtml(c.ultimoCurso)}">${escapeHtml(c.ultimoCurso)}</div>
+        <div class="cf-acciones">
           <button class="btn-mini" data-ver-cliente="${escapeHtml(c.llave)}">Ver cursos</button>
           ${tel ? `<button class="btn-mini-wa" data-wa-cliente="${escapeHtml(waDig)}">WhatsApp</button>` : ""}
-        </td>
-      </tr>
-      <tr class="fila-detalle hidden" data-detalle="${escapeHtml(c.llave)}">
-        <td colspan="5" style="background:#f8fafc;padding:12px 18px">
-          <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:#64748b;margin-bottom:6px">Sus ${c.total} cursos</div>
+        </div>
+        <div class="cf-detalle hidden" data-detalle="${escapeHtml(c.llave)}">
           ${c.compras.slice().sort((x, y) => (y.creadoEn?.toMillis?.() || 0) - (x.creadoEn?.toMillis?.() || 0)).map(a => {
             const cu = cursos.find(x => x.id === a.cursoId);
             const ms = a.creadoEn?.toMillis?.();
-            return `<div style="font-size:12.5px;padding:3px 0">
-              ${escapeHtml(cu?.nombre || "(sin curso)")}
-              <span class="celda-mute"> · ${ms ? formatFecha(new Date(ms)) : "sin fecha"}</span>
-            </div>`;
+            return `<div class="cf-detalle-item">${escapeHtml(cu?.nombre || "(sin curso)")}
+              <span class="celda-mute"> · ${ms ? formatFecha(new Date(ms)) : "sin fecha"}</span></div>`;
           }).join("")}
-        </td>
-      </tr>`;
+        </div>
+      </div>`;
+    };
+
+    cont.innerHTML = porTramo.map(t => {
+      const abierto = fielesTramosAbiertos.has(t.id);
+      const tels = t.clientes.map(c => telBonito(c.telefono) ? String(c.telefono).replace(/\D/g, "").slice(-10) : "").filter(Boolean);
+      return `<div class="cf-tramo ${t.frio ? "frio" : ""} ${t.nover ? "nover" : ""}">
+        <button type="button" class="cf-tramo-head" data-tramo="${t.id}">
+          <span class="cf-flecha ${abierto ? "abierta" : ""}">›</span>
+          <span class="cf-tramo-label">${t.label}</span>
+          <span class="cf-tramo-count">${t.clientes.length}</span>
+          <span class="cf-tramo-detalle">${t.nover ? "⚠️ " + t.detalle + " — déjalos descansar" : t.detalle}</span>
+          ${tels.length && !t.nover ? `<span class="cf-copiar" data-copiar-tramo="${t.id}" title="Copiar los ${tels.length} teléfonos de este grupo">Copiar tels</span>` : ""}
+        </button>
+        <div class="cf-grid ${abierto ? "" : "hidden"}" data-grid="${t.id}">
+          ${t.clientes.map(tarjeta).join("")}
+        </div>
+      </div>`;
     }).join("");
 
-    cont.innerHTML = `<div style="overflow-x:auto"><table class="tabla-simple tabla-fieles">
-      <thead><tr>
-        <th>Cliente</th>
-        <th style="width:80px;text-align:center">Cursos</th>
-        <th>Último curso</th>
-        <th style="width:110px;text-align:center">Sin comprar</th>
-        <th style="width:190px;text-align:right">Acción</th>
-      </tr></thead>
-      <tbody>${filas}</tbody>
-    </table></div>`;
+    // Abrir y cerrar cada tramo
+    cont.querySelectorAll("[data-tramo]").forEach(b => {
+      b.addEventListener("click", (ev) => {
+        if (ev.target.closest("[data-copiar-tramo]")) return;   // el botón de copiar no despliega
+        const id = b.dataset.tramo;
+        if (fielesTramosAbiertos.has(id)) fielesTramosAbiertos.delete(id);
+        else fielesTramosAbiertos.add(id);
+        const grid = cont.querySelector(`[data-grid="${id}"]`);
+        grid?.classList.toggle("hidden", !fielesTramosAbiertos.has(id));
+        b.querySelector(".cf-flecha")?.classList.toggle("abierta", fielesTramosAbiertos.has(id));
+      });
+    });
+
+    // Copiar los teléfonos del tramo, para armar la campaña del día
+    cont.querySelectorAll("[data-copiar-tramo]").forEach(b => {
+      b.addEventListener("click", async (ev) => {
+        ev.stopPropagation();
+        const t = porTramo.find(x => x.id === b.dataset.copiarTramo);
+        if (!t) return;
+        const tels = t.clientes
+          .map(c => telBonito(c.telefono) ? String(c.telefono).replace(/\D/g, "").slice(-10) : "")
+          .filter(Boolean);
+        try {
+          await navigator.clipboard.writeText(tels.join("\n"));
+          toast(`${tels.length} teléfono${tels.length === 1 ? "" : "s"} copiado${tels.length === 1 ? "" : "s"}`, "success");
+        } catch (_) {
+          toast("No se pudo copiar. Revisa los permisos del navegador.", "error");
+        }
+      });
+    });
 
     cont.querySelectorAll("[data-ver-cliente]").forEach(b => {
       b.addEventListener("click", () => {
-        const fila = cont.querySelector(`[data-detalle="${CSS.escape(b.dataset.verCliente)}"]`);
-        if (!fila) return;
-        const abierta = !fila.classList.contains("hidden");
-        fila.classList.toggle("hidden", abierta);
+        const det = cont.querySelector(`[data-detalle="${CSS.escape(b.dataset.verCliente)}"]`);
+        if (!det) return;
+        const abierta = !det.classList.contains("hidden");
+        det.classList.toggle("hidden", abierta);
         b.textContent = abierta ? "Ver cursos" : "Ocultar";
       });
     });
     cont.querySelectorAll("[data-wa-cliente]").forEach(b => {
       b.addEventListener("click", () => {
         const tel = b.dataset.waCliente;
-        const full = tel.length === 10 ? "52" + tel : tel;
-        window.open(`https://wa.me/${full}`, "_blank");
+        window.open(`https://wa.me/${tel.length === 10 ? "52" + tel : tel}`, "_blank");
       });
     });
   }
@@ -2517,13 +2622,6 @@
     if (!chip) return;
     fielesMin = Number(chip.dataset.fielMin) || 2;
     document.querySelectorAll("#fieles-filtros .fiel-chip").forEach(b => b.classList.toggle("active", b === chip));
-    renderFieles();
-  });
-  document.getElementById("fieles-orden")?.addEventListener("click", (e) => {
-    const chip = e.target.closest("[data-fiel-orden]");
-    if (!chip) return;
-    fielesOrden = chip.dataset.fielOrden || "urgencia";
-    document.querySelectorAll("#fieles-orden .fiel-chip").forEach(b => b.classList.toggle("active", b === chip));
     renderFieles();
   });
 
