@@ -119,46 +119,25 @@
   }
   .cf-copiar:hover { background: #dbeafe; }
 
-  .cf-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
-    gap: 10px;
-    padding: 4px 20px 18px;
-  }
-  .cf-card {
-    padding: 12px 13px;
-    background: #fff;
-    border: 1px solid var(--border);
-    border-radius: 11px;
-  }
-  .cf-card:hover { border-color: #0b4ea2; }
-  .cf-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 7px; }
-  .cf-dias { font-size: 11px; font-weight: 700; color: var(--muted); }
-  .cf-nombre {
-    font-size: 13px;
-    font-weight: 700;
-    color: var(--text);
-    line-height: 1.25;
-    overflow: hidden;
-    display: -webkit-box;
-    -webkit-line-clamp: 2;
-    -webkit-box-orient: vertical;
-  }
-  .cf-sub { margin-top: 2px; font-size: 11.5px; color: var(--muted); }
+  .cf-lista { padding: 0 0 6px; }
+  .cf-lista .tabla-fieles { table-layout: fixed; }
+  .cf-lista .tabla-fieles th { background: #f1f5f9; }
+  .cf-lista .tabla-fieles td:first-child,
+  .cf-lista .tabla-fieles th:first-child { width: 27%; padding-left: 24px; }
+  .cf-lista .tabla-simple td { padding: 9px 14px; }
   .cf-curso {
-    margin-top: 6px;
-    font-size: 11.5px;
-    color: var(--muted);
     line-height: 1.3;
     overflow: hidden;
     display: -webkit-box;
     -webkit-line-clamp: 2;
     -webkit-box-orient: vertical;
   }
-  .cf-acciones { display: flex; gap: 6px; margin-top: 10px; }
-  .cf-acciones .btn-mini, .cf-acciones .btn-mini-wa { flex: 1; text-align: center; }
-  .cf-detalle { margin-top: 9px; padding-top: 9px; border-top: 1px dashed var(--border); }
-  .cf-detalle-item { font-size: 11.5px; padding: 2px 0; line-height: 1.35; }
+  .cf-dias { font-size: 12px; font-weight: 700; color: var(--muted); }
+  .cf-tramo.frio .cf-dias { color: #dc2626; }
+  .cf-acciones-td { text-align: right; white-space: nowrap; padding-right: 20px !important; }
+  .cf-acciones-td .btn-mini { margin-right: 4px; }
+  .cf-detalle-td { background: #f8fafc; padding: 10px 24px !important; }
+  .cf-detalle-item { font-size: 12px; padding: 2px 0; line-height: 1.35; }
   .fiel-chip {
     padding: 6px 12px;
     font-size: 12px;
@@ -2523,32 +2502,37 @@
         .sort((a, b) => b.total - a.total)   // dentro del tramo, primero quien más compra
     })).filter(t => t.clientes.length > 0);
 
-    const tarjeta = (c) => {
+    const fila = (c) => {
       const tel = telBonito(c.telefono);
       const sub = tel || (pareceEmail(c.email) ? c.email : "");
       const waDig = String(c.telefono || "").replace(/\D/g, "");
       const d = c.diasSinComprar;
-      return `<div class="cf-card">
-        <div class="cf-top">
-          <span class="pill-cursos ${c.total >= 5 ? "oro" : ""}">${c.total}</span>
-          <span class="cf-dias">${d === 0 ? "hoy" : d === 1 ? "ayer" : `hace ${d} días`}</span>
-        </div>
-        <div class="cf-nombre" title="${escapeHtml(c.nombre)}">${escapeHtml(c.nombre)}</div>
-        ${sub ? `<div class="cf-sub">${escapeHtml(sub)}</div>` : ""}
-        <div class="cf-curso" title="${escapeHtml(c.ultimoCurso)}">${escapeHtml(c.ultimoCurso)}</div>
-        <div class="cf-acciones">
+      return `<tr>
+        <td>
+          <div class="celda-fuerte">${escapeHtml(c.nombre)}</div>
+          ${sub ? `<div class="celda-mute">${escapeHtml(sub)}</div>` : ""}
+        </td>
+        <td style="text-align:center"><span class="pill-cursos ${c.total >= 5 ? "oro" : ""}">${c.total}</span></td>
+        <td>
+          <div class="cf-curso" title="${escapeHtml(c.ultimoCurso)}">${escapeHtml(c.ultimoCurso)}</div>
+          <div class="celda-mute">${c.ultimaMs ? formatFecha(new Date(c.ultimaMs)) : "—"}</div>
+        </td>
+        <td style="text-align:center"><span class="cf-dias">${d === 0 ? "hoy" : d === 1 ? "ayer" : `${d} días`}</span></td>
+        <td class="cf-acciones-td">
           <button class="btn-mini" data-ver-cliente="${escapeHtml(c.llave)}">Ver cursos</button>
           ${tel ? `<button class="btn-mini-wa" data-wa-cliente="${escapeHtml(waDig)}">WhatsApp</button>` : ""}
-        </div>
-        <div class="cf-detalle hidden" data-detalle="${escapeHtml(c.llave)}">
+        </td>
+      </tr>
+      <tr class="hidden" data-detalle="${escapeHtml(c.llave)}">
+        <td colspan="5" class="cf-detalle-td">
           ${c.compras.slice().sort((x, y) => (y.creadoEn?.toMillis?.() || 0) - (x.creadoEn?.toMillis?.() || 0)).map(a => {
             const cu = cursos.find(x => x.id === a.cursoId);
             const ms = a.creadoEn?.toMillis?.();
             return `<div class="cf-detalle-item">${escapeHtml(cu?.nombre || "(sin curso)")}
               <span class="celda-mute"> · ${ms ? formatFecha(new Date(ms)) : "sin fecha"}</span></div>`;
           }).join("")}
-        </div>
-      </div>`;
+        </td>
+      </tr>`;
     };
 
     cont.innerHTML = porTramo.map(t => {
@@ -2562,8 +2546,17 @@
           <span class="cf-tramo-detalle">${t.nover ? "⚠️ " + t.detalle + " — déjalos descansar" : t.detalle}</span>
           ${tels.length && !t.nover ? `<span class="cf-copiar" data-copiar-tramo="${t.id}" title="Copiar los ${tels.length} teléfonos de este grupo">Copiar tels</span>` : ""}
         </button>
-        <div class="cf-grid ${abierto ? "" : "hidden"}" data-grid="${t.id}">
-          ${t.clientes.map(tarjeta).join("")}
+        <div class="cf-lista ${abierto ? "" : "hidden"}" data-grid="${t.id}">
+          <table class="tabla-simple tabla-fieles">
+            <thead><tr>
+              <th>Cliente</th>
+              <th style="width:80px;text-align:center">Cursos</th>
+              <th>Último curso</th>
+              <th style="width:100px;text-align:center">Hace</th>
+              <th style="width:190px;text-align:right">Acción</th>
+            </tr></thead>
+            <tbody>${t.clientes.map(fila).join("")}</tbody>
+          </table>
         </div>
       </div>`;
     }).join("");
