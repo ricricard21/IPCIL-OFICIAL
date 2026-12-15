@@ -55,7 +55,29 @@
     padding: 12px 20px;
     border-bottom: 1px solid var(--border);
   }
-  .fieles-filtros { display: flex; flex-wrap: wrap; gap: 6px; }
+  .fieles-filtros { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+  .filtro-rotulo {
+    margin-right: 2px;
+    font-size: 10.5px;
+    font-weight: 700;
+    letter-spacing: .05em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+
+  /* Tabla de fieles: anchos estables y nombre de curso que no empuja */
+  .tabla-fieles { table-layout: fixed; }
+  .tabla-fieles td:first-child, .tabla-fieles th:first-child { width: 26%; }
+  .celda-curso {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    line-height: 1.3;
+  }
+  .celda-acciones { text-align: right; white-space: nowrap; }
+  .celda-acciones .btn-mini { margin-right: 4px; }
+  .tabla-fieles tr.fila-fria td:first-child { box-shadow: inset 3px 0 0 #dc2626; }
   .fiel-chip {
     padding: 6px 12px;
     font-size: 12px;
@@ -1791,11 +1813,18 @@
         </div>
         <div class="fieles-toolbar">
           <div class="fieles-filtros" id="fieles-filtros">
+            <span class="filtro-rotulo">Cursos</span>
             <button class="fiel-chip active" data-fiel-min="2">2 o más</button>
             <button class="fiel-chip" data-fiel-min="3">3 o más</button>
             <button class="fiel-chip" data-fiel-min="5">5 o más</button>
           </div>
-          <input class="input" type="search" id="fieles-buscar" placeholder="Buscar cliente..." style="max-width:280px">
+          <div class="fieles-filtros" id="fieles-orden">
+            <span class="filtro-rotulo">Ordenar por</span>
+            <button class="fiel-chip active" data-fiel-orden="urgencia">A quién marcarle</button>
+            <button class="fiel-chip" data-fiel-orden="cursos">Más cursos</button>
+            <button class="fiel-chip" data-fiel-orden="reciente">Compra reciente</button>
+          </div>
+          <input class="input" type="search" id="fieles-buscar" placeholder="Buscar cliente..." style="max-width:240px">
         </div>
         <div id="fieles-tabla"><div class="loading"><div class="spinner"></div><div class="loading-text">Cargando...</div></div></div>
       </div>
@@ -2297,7 +2326,19 @@
   // ═══════════════════════════════════════════════════════════
   // CLIENTES FIELES — alumnos que han comprado más de una vez
   // ═══════════════════════════════════════════════════════════
-  let fielesMin = 2;          // cuántos cursos mínimo para considerarlo fiel
+  let fielesMin = 2;              // cuántos cursos mínimo para considerarlo fiel
+  let fielesOrden = "urgencia";   // urgencia | cursos | reciente
+
+  // Teléfono mexicano legible: 5512345678 → 55 1234 5678
+  function telBonito(raw) {
+    const d = String(raw || "").replace(/\D/g, "");
+    const n = d.length > 10 ? d.slice(-10) : d;
+    if (n.length !== 10) return "";
+    return `${n.slice(0, 2)} ${n.slice(2, 6)} ${n.slice(6)}`;
+  }
+  function pareceEmail(v) {
+    return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(v || "").trim());
+  }
 
   // La llave decide si dos registros son la MISMA persona. El teléfono es lo
   // más confiable (últimos 10 dígitos, así da igual el +52 o los espacios);
@@ -2360,7 +2401,22 @@
       );
     }
     // Primero los que más compran; a igualdad, el que lleva más tiempo sin comprar
-    lista.sort((a, b) => b.total - a.total || (b.diasSinComprar ?? 0) - (a.diasSinComprar ?? 0));
+    // El orden por defecto responde "¿a quién le marco hoy?", no "¿quién compró
+    // más desde siempre?". A uno que te compró antier no hay nada que ofrecerle;
+    // el que lleva meses callado y ya te compró 14 veces es el que se está yendo.
+    // Prioridad = cursos ponderados por el tiempo que lleva sin comprar.
+    function urgencia(c) {
+      const d = c.diasSinComprar ?? 0;
+      const peso = d >= 120 ? 3 : d >= 60 ? 2.2 : d >= 30 ? 1.4 : d >= 14 ? 0.6 : 0.15;
+      return c.total * peso;
+    }
+    if (fielesOrden === "cursos") {
+      lista.sort((a, b) => b.total - a.total || (b.diasSinComprar ?? 0) - (a.diasSinComprar ?? 0));
+    } else if (fielesOrden === "reciente") {
+      lista.sort((a, b) => (b.ultimaMs || 0) - (a.ultimaMs || 0));
+    } else {
+      lista.sort((a, b) => urgencia(b) - urgencia(a) || b.total - a.total);
+    }
 
     if (kpis) {
       const recompras = fieles.reduce((s, c) => s + (c.total - 1), 0);
@@ -2390,20 +2446,25 @@
       const d = c.diasSinComprar;
       const clase = d === null ? "" : d >= 60 ? "frio" : d >= 30 ? "tibio" : "ok";
       const txtDias = d === null ? "—" : d === 0 ? "hoy" : d === 1 ? "1 día" : `${d} días`;
-      return `<tr>
+      // Un solo criterio para el subtexto: teléfono si es válido, si no el
+      // correo, y nada si lo capturado no es ni una cosa ni la otra
+      const tel = telBonito(c.telefono);
+      const sub = tel || (pareceEmail(c.email) ? c.email : "");
+      const waDig = String(c.telefono || "").replace(/\D/g, "");
+      return `<tr class="${clase === "frio" ? "fila-fria" : ""}">
         <td>
           <div class="celda-fuerte">${escapeHtml(c.nombre)}</div>
-          <div class="celda-mute">${escapeHtml(c.telefono || c.email || "")}</div>
+          ${sub ? `<div class="celda-mute">${escapeHtml(sub)}</div>` : ""}
         </td>
-        <td><span class="pill-cursos ${c.total >= 5 ? "oro" : ""}">${c.total}</span></td>
+        <td style="text-align:center"><span class="pill-cursos ${c.total >= 5 ? "oro" : ""}">${c.total}</span></td>
         <td>
-          <div>${escapeHtml(c.ultimoCurso)}</div>
+          <div class="celda-curso" title="${escapeHtml(c.ultimoCurso)}">${escapeHtml(c.ultimoCurso)}</div>
           <div class="celda-mute">${c.ultimaMs ? formatFecha(new Date(c.ultimaMs)) : "—"}</div>
         </td>
-        <td><span class="pill-dias ${clase}">${txtDias}</span></td>
-        <td style="text-align:right;white-space:nowrap">
+        <td style="text-align:center"><span class="pill-dias ${clase}">${txtDias}</span></td>
+        <td class="celda-acciones">
           <button class="btn-mini" data-ver-cliente="${escapeHtml(c.llave)}">Ver cursos</button>
-          ${c.telefono ? `<button class="btn-mini-wa" data-wa-cliente="${escapeHtml(String(c.telefono).replace(/\D/g, ""))}">WhatsApp</button>` : ""}
+          ${tel ? `<button class="btn-mini-wa" data-wa-cliente="${escapeHtml(waDig)}">WhatsApp</button>` : ""}
         </td>
       </tr>
       <tr class="fila-detalle hidden" data-detalle="${escapeHtml(c.llave)}">
@@ -2421,9 +2482,13 @@
       </tr>`;
     }).join("");
 
-    cont.innerHTML = `<div style="overflow-x:auto"><table class="tabla-simple">
+    cont.innerHTML = `<div style="overflow-x:auto"><table class="tabla-simple tabla-fieles">
       <thead><tr>
-        <th>Cliente</th><th>Cursos</th><th>Último curso</th><th>Sin comprar</th><th style="text-align:right">Acción</th>
+        <th>Cliente</th>
+        <th style="width:80px;text-align:center">Cursos</th>
+        <th>Último curso</th>
+        <th style="width:110px;text-align:center">Sin comprar</th>
+        <th style="width:190px;text-align:right">Acción</th>
       </tr></thead>
       <tbody>${filas}</tbody>
     </table></div>`;
@@ -2452,6 +2517,13 @@
     if (!chip) return;
     fielesMin = Number(chip.dataset.fielMin) || 2;
     document.querySelectorAll("#fieles-filtros .fiel-chip").forEach(b => b.classList.toggle("active", b === chip));
+    renderFieles();
+  });
+  document.getElementById("fieles-orden")?.addEventListener("click", (e) => {
+    const chip = e.target.closest("[data-fiel-orden]");
+    if (!chip) return;
+    fielesOrden = chip.dataset.fielOrden || "urgencia";
+    document.querySelectorAll("#fieles-orden .fiel-chip").forEach(b => b.classList.toggle("active", b === chip));
     renderFieles();
   });
 
