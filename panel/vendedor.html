@@ -127,6 +127,28 @@
   .cf-acciones-td .btn-mini { margin-right: 4px; }
   .cf-detalle-td { background: #f8fafc; padding: 10px 24px !important; }
   .cf-detalle-item { font-size: 12px; padding: 2px 0; line-height: 1.35; }
+  .cf-detalle-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  .cf-detalle-titulo {
+    margin-bottom: 5px;
+    font-size: 10.5px;
+    font-weight: 800;
+    letter-spacing: .05em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .cf-detalle-titulo.ofrecer { color: #16a34a; }
+  .pill-ofrecer {
+    display: inline-block;
+    min-width: 24px;
+    padding: 2px 8px;
+    font-size: 12px;
+    font-weight: 800;
+    color: #166534;
+    background: #dcfce7;
+    border-radius: 999px;
+    text-align: center;
+  }
+  @media (max-width: 760px) { .cf-detalle-cols { grid-template-columns: 1fr; } }
   .fiel-chip {
     padding: 6px 12px;
     font-size: 12px;
@@ -2416,13 +2438,17 @@
       const ultima = fechas.length ? Math.max(...fechas) : 0;
       const ultimaCompra = c.compras.find(a => (a.creadoEn?.toMillis?.() || 0) === ultima) || c.compras[c.compras.length - 1];
       const cursoUlt = cursos.find(x => x.id === ultimaCompra?.cursoId);
+      const tomados = new Set(c.compras.map(a => a.cursoId).filter(Boolean));
       return {
         ...c,
         total: c.compras.length,
         ultimaMs: ultima,
         diasSinComprar: ultima ? Math.floor((hoy - ultima) / 86400000) : null,
         ultimoCurso: cursoUlt?.nombre || "—",
-        ultimoCursoId: ultimaCompra?.cursoId || ""
+        ultimoCursoId: ultimaCompra?.cursoId || "",
+        // Lo que SÍ se le puede ofrecer: el catálogo vigente menos lo que ya
+        // compró. Sin esto se le estaría vendiendo lo que ya tomó.
+        porOfrecer: cursos.filter(x => !tomados.has(x.id))
       };
     });
   }
@@ -2507,19 +2533,35 @@
           <div class="celda-mute">${c.ultimaMs ? formatFecha(new Date(c.ultimaMs)) : "—"}</div>
         </td>
         <td style="text-align:center"><span class="cf-dias">${d === 0 ? "hoy" : d === 1 ? "ayer" : `${d} días`}</span></td>
+        <td style="text-align:center">
+          ${c.porOfrecer.length
+            ? `<span class="pill-ofrecer" title="Cursos del catálogo que este cliente todavía NO ha tomado">${c.porOfrecer.length}</span>`
+            : `<span class="celda-mute" title="Ya tomó todo el catálogo vigente">todos</span>`}
+        </td>
         <td class="cf-acciones-td">
           <button class="btn-mini" data-ver-cliente="${escapeHtml(c.llave)}">Ver cursos</button>
           ${tel ? `<button class="btn-mini-wa" data-wa-cliente="${escapeHtml(waDig)}">WhatsApp</button>` : ""}
         </td>
       </tr>
       <tr class="hidden" data-detalle="${escapeHtml(c.llave)}">
-        <td colspan="5" class="cf-detalle-td">
-          ${c.compras.slice().sort((x, y) => (y.creadoEn?.toMillis?.() || 0) - (x.creadoEn?.toMillis?.() || 0)).map(a => {
-            const cu = cursos.find(x => x.id === a.cursoId);
-            const ms = a.creadoEn?.toMillis?.();
-            return `<div class="cf-detalle-item">${escapeHtml(cu?.nombre || "(sin curso)")}
-              <span class="celda-mute"> · ${ms ? formatFecha(new Date(ms)) : "sin fecha"}</span></div>`;
-          }).join("")}
+        <td colspan="6" class="cf-detalle-td">
+          <div class="cf-detalle-cols">
+            <div>
+              <div class="cf-detalle-titulo">Ya tomó · ${c.total}</div>
+              ${c.compras.slice().sort((x, y) => (y.creadoEn?.toMillis?.() || 0) - (x.creadoEn?.toMillis?.() || 0)).map(a => {
+                const cu = cursos.find(x => x.id === a.cursoId);
+                const ms = a.creadoEn?.toMillis?.();
+                return `<div class="cf-detalle-item">${escapeHtml(cu?.nombre || "(sin curso)")}
+                  <span class="celda-mute"> · ${ms ? formatFecha(new Date(ms)) : "sin fecha"}</span></div>`;
+              }).join("")}
+            </div>
+            <div>
+              <div class="cf-detalle-titulo ofrecer">Le puedes ofrecer · ${c.porOfrecer.length}</div>
+              ${c.porOfrecer.length
+                ? c.porOfrecer.map(x => `<div class="cf-detalle-item">${escapeHtml(x.nombre)}</div>`).join("")
+                : `<div class="cf-detalle-item celda-mute">Ya tomó todo el catálogo vigente.</div>`}
+            </div>
+          </div>
         </td>
       </tr>`;
     };
@@ -2539,7 +2581,8 @@
               <th>Cliente</th>
               <th style="width:80px;text-align:center">Cursos</th>
               <th>Último curso</th>
-              <th style="width:100px;text-align:center">Hace</th>
+              <th style="width:90px;text-align:center">Hace</th>
+              <th style="width:100px;text-align:center">Por ofrecer</th>
               <th style="width:190px;text-align:right">Acción</th>
             </tr></thead>
             <tbody>${t.clientes.map(fila).join("")}</tbody>
