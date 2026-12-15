@@ -2294,6 +2294,7 @@
 
   let usuario = null;
   let consultora = null;
+  let aperturasVend = [];   // declarada arriba: cursosProgramados() la lee antes
   let cursos = [];
   let alumnos = [];
   let certificados = [];
@@ -2425,17 +2426,31 @@
     const hoy = new Date();
     hoy.setHours(0, 0, 0, 0);
     const mapa = new Map();                       // cursoId → fecha más próxima
+    const anotar = (cursoId, fecha) => {
+      if (!cursoId || !(fecha instanceof Date) || isNaN(fecha) || fecha < hoy) return;
+      const previa = mapa.get(cursoId);
+      if (!previa || fecha < previa) mapa.set(cursoId, fecha);
+    };
+
+    // Fuente 1: el cronograma que arma el coordinador
     (aperturasVend || []).forEach(a => {
-      if (a.estado === "cancelado" || !a.cursoId || !Array.isArray(a.sesiones)) return;
+      if (a.estado === "cancelado" || !Array.isArray(a.sesiones)) return;
       const fechas = a.sesiones
         .map(s => s.fecha?.toDate?.() || new Date(s.fecha))
         .filter(d => d instanceof Date && !isNaN(d))
         .sort((x, y) => x - y);
-      const primera = fechas[0];
-      if (!primera || primera < hoy) return;
-      const previa = mapa.get(a.cursoId);
-      if (!previa || primera < previa) mapa.set(a.cursoId, primera);
+      anotar(a.cursoId, fechas[0]);
     });
+
+    // Fuente 2: las propias pestañas de apertura del registro de ventas. No
+    // todas las consultoras llevan el cronograma al día, pero si ya hay
+    // alumnos inscritos a una fecha futura, ese curso sí va a abrir.
+    (alumnos || []).forEach(a => {
+      const k = a.aperturaKey;
+      if (!k || !/^\d{4}-\d{2}-\d{2}$/.test(k)) return;
+      anotar(a.cursoId, new Date(k + "T12:00:00"));
+    });
+
     return mapa;
   }
 
@@ -2479,6 +2494,7 @@
   }
 
   function renderFieles() {
+    const hayProgramados = cursosProgramados().size > 0;
     const cont = document.getElementById("fieles-tabla");
     const kpis = document.getElementById("fieles-kpis");
     if (!cont) return;
@@ -2560,8 +2576,10 @@
         <td style="text-align:center"><span class="cf-dias">${d === 0 ? "hoy" : d === 1 ? "ayer" : `${d} días`}</span></td>
         <td style="text-align:center">
           ${c.porOfrecer.length
-            ? `<span class="pill-ofrecer" title="Cursos del catálogo que este cliente todavía NO ha tomado">${c.porOfrecer.length}</span>`
-            : `<span class="celda-mute" title="Ya tomó todo el catálogo vigente">todos</span>`}
+            ? `<span class="pill-ofrecer" title="Cursos con fecha próxima que este cliente aún no toma">${c.porOfrecer.length}</span>`
+            : hayProgramados
+              ? `<span class="celda-mute" title="Ya tomó todos los cursos que tienen fecha próxima">ya tomó</span>`
+              : `<span class="celda-mute" title="Ningún curso tiene fecha de apertura próxima">sin fechas</span>`}
         </td>
         <td class="cf-acciones-td">
           <button class="btn-mini" data-ver-cliente="${escapeHtml(c.llave)}">Ver cursos</button>
@@ -2587,7 +2605,9 @@
                     ${escapeHtml(x.nombre)}
                     <span class="celda-mute"> · inicia ${formatFecha(x.inicia)}</span>
                   </div>`).join("")
-                : `<div class="cf-detalle-item celda-mute">De los cursos con fecha programada, ya los tomó todos.</div>`}
+                : hayProgramados
+                  ? `<div class="cf-detalle-item celda-mute">Ya tomó todos los cursos que tienen fecha próxima.</div>`
+                  : `<div class="cf-detalle-item celda-mute">Todavía no hay cursos con fecha de apertura próxima. En cuanto el coordinador programe el siguiente ciclo, aparecen aquí.</div>`}
             </div>
           </div>
         </td>
@@ -2653,8 +2673,15 @@
   // cursos programados que este cliente todavía no ha tomado.
   function abrirModalWaFiel(c) {
     if (!whatsappVinculado()) { abrirModalVincularWA(); return; }
-    if (!c.porOfrecer.length) {
-      toast("De los cursos con fecha programada, ya los tomó todos", "warn");
+    // Si no hay cursos con fecha próxima, no se bloquea el envío: se ofrece el
+    // catálogo que no ha tomado y el vendedor decide. Bloquear dejaba el botón
+    // muerto justo cuando el coordinador no ha programado el siguiente ciclo.
+    const tomados = new Set(c.compras.map(a => a.cursoId).filter(Boolean));
+    const opciones = c.porOfrecer.length
+      ? c.porOfrecer
+      : cursos.filter(x => !tomados.has(x.id));
+    if (!opciones.length) {
+      toast("Este cliente ya tomó todos los cursos del catálogo", "warn");
       return;
     }
     const telDig = waDirectoNormalizarTel(c.telefono);
@@ -2682,7 +2709,7 @@
 
     const sel = document.getElementById("invCursoSelect");
     sel.innerHTML = '<option value="">— Elige un curso —</option>' +
-      c.porOfrecer.map(x => `<option value="${x.id}">${escapeHtml(x.nombre)} · inicia ${formatFecha(x.inicia)}</option>`).join("");
+      opciones.map(x => `<option value="${x.id}">${escapeHtml(x.nombre)}${x.inicia ? " · inicia " + formatFecha(x.inicia) : ""}</option>`).join("");
 
     invDescuentoActual = "50";
     document.querySelectorAll("#invDescuentos .wa-desc-chip").forEach(ch =>
@@ -2928,7 +2955,6 @@
   });
 
   // ─── CARGAR APERTURAS (cronograma read-only) ───
-  let aperturasVend = [];
   let unsubAperturasVend = null;
   unsubAperturasVend = onSnapshot(
     query(
