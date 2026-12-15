@@ -39,6 +39,171 @@
     text-transform: uppercase;
   }
 
+  /* ═══ Clientes fieles y Empresas ═══ */
+  .kpi-hint {
+    margin-top: 3px;
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--muted);
+  }
+  .fieles-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 12px 20px;
+    border-bottom: 1px solid var(--border);
+  }
+  .fieles-filtros { display: flex; flex-wrap: wrap; gap: 6px; }
+  .fiel-chip {
+    padding: 6px 12px;
+    font-size: 12px;
+    font-weight: 600;
+    font-family: inherit;
+    color: var(--muted);
+    background: #fff;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    cursor: pointer;
+  }
+  .fiel-chip:hover { border-color: #0b4ea2; color: #0b4ea2; }
+  .fiel-chip.active { background: #0b4ea2; border-color: #0b4ea2; color: #fff; }
+
+  .tabla-simple { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .tabla-simple th {
+    padding: 10px 14px;
+    text-align: left;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: .04em;
+    text-transform: uppercase;
+    color: var(--muted);
+    background: var(--bg-soft, #f8fafc);
+    border-bottom: 1px solid var(--border);
+    white-space: nowrap;
+  }
+  .tabla-simple td { padding: 11px 14px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+  .tabla-simple tr:last-child td { border-bottom: 0; }
+  .tabla-simple tbody tr:hover { background: #f8fafc; }
+  .celda-fuerte { font-weight: 700; color: var(--text); }
+  .celda-mute { color: var(--muted); font-size: 12px; }
+
+  .pill-cursos {
+    display: inline-block;
+    min-width: 26px;
+    padding: 3px 9px;
+    font-size: 12px;
+    font-weight: 800;
+    color: #fff;
+    background: #0b4ea2;
+    border-radius: 999px;
+    text-align: center;
+  }
+  .pill-cursos.oro { background: #b45309; }
+  .pill-dias { font-size: 12px; font-weight: 700; }
+  .pill-dias.frio { color: #dc2626; }
+  .pill-dias.tibio { color: #b45309; }
+  .pill-dias.ok { color: #16a34a; }
+
+  .btn-mini-wa {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 5px 10px;
+    font-size: 12px;
+    font-weight: 600;
+    font-family: inherit;
+    color: #fff;
+    background: #25D366;
+    border: 0;
+    border-radius: 7px;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .btn-mini-wa:hover { background: #1da851; }
+  .btn-mini {
+    padding: 5px 10px;
+    font-size: 12px;
+    font-weight: 600;
+    font-family: inherit;
+    color: #0b4ea2;
+    background: #fff;
+    border: 1px solid #bfdbfe;
+    border-radius: 7px;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .btn-mini:hover { background: #eff6ff; border-color: #0b4ea2; }
+
+  .embudo-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 12px;
+    margin-bottom: 18px;
+  }
+  .embudo-card {
+    padding: 14px 16px;
+    background: #fff;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    border-left: 4px solid var(--etapa-color, #94a3b8);
+  }
+  .embudo-num { font-size: 24px; font-weight: 800; color: var(--text); line-height: 1.1; }
+  .embudo-label {
+    margin-top: 2px;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: .04em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+
+  .estado-pill {
+    display: inline-block;
+    padding: 3px 10px;
+    font-size: 11px;
+    font-weight: 700;
+    border-radius: 999px;
+    white-space: nowrap;
+  }
+  .estado-prospecto  { background: #f1f5f9; color: #475569; }
+  .estado-cotizado   { background: #fef3c7; color: #92400e; }
+  .estado-cerrado    { background: #dbeafe; color: #1e40af; }
+  .estado-programado { background: #ede9fe; color: #5b21b6; }
+  .estado-impartido  { background: #dcfce7; color: #166534; }
+
+  .empresa-form {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px 14px;
+  }
+  .empresa-form .campo { display: flex; flex-direction: column; gap: 4px; }
+  .empresa-form .campo-ancho { grid-column: 1 / -1; }
+  .empresa-form label {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: .03em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .empresa-form textarea.input { resize: vertical; font-family: inherit; }
+  .campo-separador {
+    grid-column: 1 / -1;
+    margin-top: 4px;
+    padding-top: 10px;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: .05em;
+    text-transform: uppercase;
+    color: #0b4ea2;
+    border-top: 1px solid var(--border);
+  }
+  @media (max-width: 640px) {
+    .empresa-form { grid-template-columns: 1fr; }
+    .fieles-toolbar { flex-direction: column; align-items: stretch; }
+  }
+
   .sheet-instructions {
     background: var(--yellow-soft);
     border-bottom: 1px solid var(--yellow-bg);
@@ -1329,6 +1494,14 @@
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11H5a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7a2 2 0 0 0-2-2h-4M9 11V7a3 3 0 0 1 6 0v4M9 11h6"/></svg>
         Registro de ventas
       </button>
+      <button class="sidebar-link" data-view="fieles">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+        Clientes fieles
+      </button>
+      <button class="sidebar-link" data-view="empresas">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 21h18M5 21V7l7-4 7 4v14M9 9h.01M9 13h.01M9 17h.01M15 9h.01M15 13h.01M15 17h.01"/></svg>
+        Empresas
+      </button>
       <button class="sidebar-link" data-view="cronograma">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
         Cronograma
@@ -1598,7 +1771,156 @@
       </div>
     </section>
 
+    <!-- ═══ CLIENTES FIELES ═══ -->
+    <section id="view-fieles" class="section">
+      <div class="main-header">
+        <div>
+          <h1 class="main-title">💜 Clientes fieles</h1>
+          <p class="main-subtitle">Alumnos que te han comprado más de una vez · El que lleva más días sin comprar es al que hay que marcarle</p>
+        </div>
+      </div>
+
+      <div class="kpi-grid" id="fieles-kpis"></div>
+
+      <div class="sheet-card">
+        <div class="sheet-header">
+          <div>
+            <div class="sheet-title">Quién repite</div>
+            <div style="font-size:11.5px;opacity:.85;margin-top:2px">Se agrupa por teléfono; si no hay, por correo</div>
+          </div>
+        </div>
+        <div class="fieles-toolbar">
+          <div class="fieles-filtros" id="fieles-filtros">
+            <button class="fiel-chip active" data-fiel-min="2">2 o más</button>
+            <button class="fiel-chip" data-fiel-min="3">3 o más</button>
+            <button class="fiel-chip" data-fiel-min="5">5 o más</button>
+          </div>
+          <input class="input" type="search" id="fieles-buscar" placeholder="Buscar cliente..." style="max-width:280px">
+        </div>
+        <div id="fieles-tabla"><div class="loading"><div class="spinner"></div><div class="loading-text">Cargando...</div></div></div>
+      </div>
+    </section>
+
+    <!-- ═══ EMPRESAS ═══ -->
+    <section id="view-empresas" class="section">
+      <div class="main-header">
+        <div>
+          <h1 class="main-title">🏢 Empresas</h1>
+          <p class="main-subtitle">Empresas que compran cursos a la medida · Se registran desde prospecto, antes de programar nada</p>
+        </div>
+        <button class="btn btn-primary" id="btn-nueva-empresa" style="display:flex;align-items:center;gap:6px">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 5v14M5 12h14"/></svg>
+          Nueva empresa
+        </button>
+      </div>
+
+      <div class="embudo-grid" id="empresas-embudo"></div>
+
+      <div class="sheet-card">
+        <div class="sheet-header">
+          <div>
+            <div class="sheet-title">Cartera de empresas</div>
+            <div style="font-size:11.5px;opacity:.85;margin-top:2px">Compartida con todo el equipo de la consultora</div>
+          </div>
+        </div>
+        <div class="fieles-toolbar">
+          <div class="fieles-filtros" id="empresas-filtros">
+            <button class="fiel-chip active" data-emp-estado="">Todas</button>
+            <button class="fiel-chip" data-emp-estado="prospecto">Prospecto</button>
+            <button class="fiel-chip" data-emp-estado="cotizado">Cotizado</button>
+            <button class="fiel-chip" data-emp-estado="cerrado">Cerrado</button>
+            <button class="fiel-chip" data-emp-estado="programado">Programado</button>
+            <button class="fiel-chip" data-emp-estado="impartido">Impartido</button>
+          </div>
+          <input class="input" type="search" id="empresas-buscar" placeholder="Buscar empresa o contacto..." style="max-width:280px">
+        </div>
+        <div id="empresas-tabla"><div class="loading"><div class="spinner"></div><div class="loading-text">Cargando...</div></div></div>
+      </div>
+    </section>
+
   </main>
+</div>
+
+<!-- ═══════════════════════════════════════════════════ -->
+<!-- MODAL EMPRESA (alta y edición)                       -->
+<!-- ═══════════════════════════════════════════════════ -->
+<div class="modal-backdrop hidden" id="modal-empresa">
+  <div class="modal" style="max-width:620px">
+    <div class="modal-header">
+      <div>
+        <div class="modal-title" id="empresa-modal-title">Nueva empresa</div>
+        <div class="modal-subtitle">Se guarda desde prospecto, aunque todavía no haya curso programado</div>
+      </div>
+      <button class="modal-close" id="empresa-modal-close" type="button">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 6 6 18M6 6l12 12"/></svg>
+      </button>
+    </div>
+    <div class="modal-body">
+      <div class="empresa-form">
+        <div class="campo campo-ancho">
+          <label>Empresa *</label>
+          <input type="text" id="emp-nombre" class="input" placeholder="Razón social o nombre comercial" autocomplete="off">
+        </div>
+        <div class="campo">
+          <label>Giro</label>
+          <input type="text" id="emp-giro" class="input" placeholder="Ej. Clínica dental" autocomplete="off">
+        </div>
+        <div class="campo">
+          <label>Ciudad</label>
+          <input type="text" id="emp-ciudad" class="input" placeholder="Ej. Puebla" autocomplete="off">
+        </div>
+
+        <div class="campo-separador">Contacto</div>
+
+        <div class="campo">
+          <label>Nombre</label>
+          <input type="text" id="emp-contacto" class="input" placeholder="A quién le hablas" autocomplete="off">
+        </div>
+        <div class="campo">
+          <label>Puesto</label>
+          <input type="text" id="emp-puesto" class="input" placeholder="Ej. Gerente de capacitación" autocomplete="off">
+        </div>
+        <div class="campo">
+          <label>Teléfono</label>
+          <input type="tel" id="emp-telefono" class="input" placeholder="10 dígitos" autocomplete="off">
+        </div>
+        <div class="campo">
+          <label>Correo</label>
+          <input type="email" id="emp-email" class="input" placeholder="correo@empresa.com" autocomplete="off">
+        </div>
+
+        <div class="campo-separador">Lo que quieren</div>
+
+        <div class="campo campo-ancho">
+          <label>Curso o tema a la medida</label>
+          <input type="text" id="emp-tema" class="input" placeholder="Ej. Bioseguridad para su personal de quirófano" autocomplete="off">
+        </div>
+        <div class="campo">
+          <label>Participantes aprox.</label>
+          <input type="number" id="emp-participantes" class="input" min="0" placeholder="0">
+        </div>
+        <div class="campo">
+          <label>Estado</label>
+          <select id="emp-estado" class="input">
+            <option value="prospecto">Prospecto</option>
+            <option value="cotizado">Cotizado</option>
+            <option value="cerrado">Cerrado</option>
+            <option value="programado">Programado</option>
+            <option value="impartido">Impartido</option>
+          </select>
+        </div>
+        <div class="campo campo-ancho">
+          <label>Notas de seguimiento</label>
+          <textarea id="emp-notas" class="input" rows="3" placeholder="De qué hablaron, qué sigue, cuándo volver a marcar"></textarea>
+        </div>
+      </div>
+      <div id="emp-error" style="margin-top:10px;font-size:12px;font-weight:600;color:#dc2626"></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" id="emp-cancelar" type="button">Cancelar</button>
+      <button class="btn btn-primary" id="emp-guardar" type="button">Guardar</button>
+    </div>
+  </div>
 </div>
 
 <!-- ═══════════════════════════════════════════════════ -->
@@ -1965,10 +2287,380 @@
       if (btn.dataset.view === "resumen") renderResumen();
       if (btn.dataset.view === "cronograma") renderCronogramaVendedor();
       if (btn.dataset.view === "historial") renderHistorial();
+      if (btn.dataset.view === "fieles") renderFieles();
+      if (btn.dataset.view === "empresas") renderEmpresas();
     });
   });
 
   document.getElementById("btn-logout").addEventListener("click", cerrarSesion);
+
+  // ═══════════════════════════════════════════════════════════
+  // CLIENTES FIELES — alumnos que han comprado más de una vez
+  // ═══════════════════════════════════════════════════════════
+  let fielesMin = 2;          // cuántos cursos mínimo para considerarlo fiel
+
+  // La llave decide si dos registros son la MISMA persona. El teléfono es lo
+  // más confiable (últimos 10 dígitos, así da igual el +52 o los espacios);
+  // el correo va de respaldo. El nombre no sirve: se captura distinto cada vez.
+  function llaveCliente(a) {
+    const tel = String(a.telefono || "").replace(/\D/g, "");
+    if (tel.length >= 10) return "t:" + tel.slice(-10);
+    const mail = String(a.email || "").trim().toLowerCase();
+    if (mail) return "m:" + mail;
+    return null;
+  }
+
+  function agruparClientes() {
+    const mapa = new Map();
+    alumnos.forEach(a => {
+      const k = llaveCliente(a);
+      if (!k) return;
+      if (!mapa.has(k)) mapa.set(k, { llave: k, nombre: a.nombre || "(sin nombre)", telefono: a.telefono || "", email: a.email || "", compras: [] });
+      const c = mapa.get(k);
+      c.compras.push(a);
+      // Nos quedamos con el nombre más largo: suele ser el mejor capturado
+      if ((a.nombre || "").length > c.nombre.length) c.nombre = a.nombre;
+      if (!c.telefono && a.telefono) c.telefono = a.telefono;
+      if (!c.email && a.email) c.email = a.email;
+    });
+
+    const hoy = Date.now();
+    return [...mapa.values()].map(c => {
+      const fechas = c.compras.map(a => a.creadoEn?.toMillis?.() || 0).filter(Boolean);
+      const ultima = fechas.length ? Math.max(...fechas) : 0;
+      const ultimaCompra = c.compras.find(a => (a.creadoEn?.toMillis?.() || 0) === ultima) || c.compras[c.compras.length - 1];
+      const cursoUlt = cursos.find(x => x.id === ultimaCompra?.cursoId);
+      return {
+        ...c,
+        total: c.compras.length,
+        ultimaMs: ultima,
+        diasSinComprar: ultima ? Math.floor((hoy - ultima) / 86400000) : null,
+        ultimoCurso: cursoUlt?.nombre || "—",
+        ultimoCursoId: ultimaCompra?.cursoId || ""
+      };
+    });
+  }
+
+  function renderFieles() {
+    const cont = document.getElementById("fieles-tabla");
+    const kpis = document.getElementById("fieles-kpis");
+    if (!cont) return;
+
+    const todos = agruparClientes();
+    const fieles = todos.filter(c => c.total >= 2);
+    const q = (document.getElementById("fieles-buscar")?.value || "").trim().toLowerCase();
+    const qDig = q.replace(/\D/g, "");
+
+    let lista = todos.filter(c => c.total >= fielesMin);
+    if (q) {
+      lista = lista.filter(c =>
+        (c.nombre || "").toLowerCase().includes(q) ||
+        (c.email || "").toLowerCase().includes(q) ||
+        (qDig.length >= 3 && String(c.telefono || "").replace(/\D/g, "").includes(qDig))
+      );
+    }
+    // Primero los que más compran; a igualdad, el que lleva más tiempo sin comprar
+    lista.sort((a, b) => b.total - a.total || (b.diasSinComprar ?? 0) - (a.diasSinComprar ?? 0));
+
+    if (kpis) {
+      const recompras = fieles.reduce((s, c) => s + (c.total - 1), 0);
+      const frios = fieles.filter(c => (c.diasSinComprar ?? 0) >= 60).length;
+      const pctFieles = todos.length ? Math.round((fieles.length / todos.length) * 100) : 0;
+      kpis.innerHTML = `
+        <div class="kpi"><div class="kpi-content">
+          <div class="kpi-label">Clientes que repiten</div><div class="kpi-value">${fieles.length}</div>
+          <div class="kpi-hint">${pctFieles}% de tus ${todos.length} clientes</div></div></div>
+        <div class="kpi"><div class="kpi-content">
+          <div class="kpi-label">Compras repetidas</div><div class="kpi-value">${recompras}</div>
+          <div class="kpi-hint">ventas que no costaron publicidad</div></div></div>
+        <div class="kpi"><div class="kpi-content">
+          <div class="kpi-label">Fieles enfriándose</div><div class="kpi-value">${frios}</div>
+          <div class="kpi-hint">60 días o más sin comprar</div></div></div>`;
+    }
+
+    if (lista.length === 0) {
+      cont.innerHTML = `<div class="empty-apertura">
+        <strong>${q ? "Sin coincidencias" : "Todavía no hay clientes con " + fielesMin + " o más cursos"}</strong>
+        ${q ? "Prueba con otro nombre, teléfono o correo." : "Aparecerán aquí en cuanto alguien te compre por segunda vez."}
+      </div>`;
+      return;
+    }
+
+    const filas = lista.map(c => {
+      const d = c.diasSinComprar;
+      const clase = d === null ? "" : d >= 60 ? "frio" : d >= 30 ? "tibio" : "ok";
+      const txtDias = d === null ? "—" : d === 0 ? "hoy" : d === 1 ? "1 día" : `${d} días`;
+      return `<tr>
+        <td>
+          <div class="celda-fuerte">${escapeHtml(c.nombre)}</div>
+          <div class="celda-mute">${escapeHtml(c.telefono || c.email || "")}</div>
+        </td>
+        <td><span class="pill-cursos ${c.total >= 5 ? "oro" : ""}">${c.total}</span></td>
+        <td>
+          <div>${escapeHtml(c.ultimoCurso)}</div>
+          <div class="celda-mute">${c.ultimaMs ? formatFecha(new Date(c.ultimaMs)) : "—"}</div>
+        </td>
+        <td><span class="pill-dias ${clase}">${txtDias}</span></td>
+        <td style="text-align:right;white-space:nowrap">
+          <button class="btn-mini" data-ver-cliente="${escapeHtml(c.llave)}">Ver cursos</button>
+          ${c.telefono ? `<button class="btn-mini-wa" data-wa-cliente="${escapeHtml(String(c.telefono).replace(/\D/g, ""))}">WhatsApp</button>` : ""}
+        </td>
+      </tr>
+      <tr class="fila-detalle hidden" data-detalle="${escapeHtml(c.llave)}">
+        <td colspan="5" style="background:#f8fafc;padding:12px 18px">
+          <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:#64748b;margin-bottom:6px">Sus ${c.total} cursos</div>
+          ${c.compras.slice().sort((x, y) => (y.creadoEn?.toMillis?.() || 0) - (x.creadoEn?.toMillis?.() || 0)).map(a => {
+            const cu = cursos.find(x => x.id === a.cursoId);
+            const ms = a.creadoEn?.toMillis?.();
+            return `<div style="font-size:12.5px;padding:3px 0">
+              ${escapeHtml(cu?.nombre || "(sin curso)")}
+              <span class="celda-mute"> · ${ms ? formatFecha(new Date(ms)) : "sin fecha"}</span>
+            </div>`;
+          }).join("")}
+        </td>
+      </tr>`;
+    }).join("");
+
+    cont.innerHTML = `<div style="overflow-x:auto"><table class="tabla-simple">
+      <thead><tr>
+        <th>Cliente</th><th>Cursos</th><th>Último curso</th><th>Sin comprar</th><th style="text-align:right">Acción</th>
+      </tr></thead>
+      <tbody>${filas}</tbody>
+    </table></div>`;
+
+    cont.querySelectorAll("[data-ver-cliente]").forEach(b => {
+      b.addEventListener("click", () => {
+        const fila = cont.querySelector(`[data-detalle="${CSS.escape(b.dataset.verCliente)}"]`);
+        if (!fila) return;
+        const abierta = !fila.classList.contains("hidden");
+        fila.classList.toggle("hidden", abierta);
+        b.textContent = abierta ? "Ver cursos" : "Ocultar";
+      });
+    });
+    cont.querySelectorAll("[data-wa-cliente]").forEach(b => {
+      b.addEventListener("click", () => {
+        const tel = b.dataset.waCliente;
+        const full = tel.length === 10 ? "52" + tel : tel;
+        window.open(`https://wa.me/${full}`, "_blank");
+      });
+    });
+  }
+
+  document.getElementById("fieles-buscar")?.addEventListener("input", renderFieles);
+  document.getElementById("fieles-filtros")?.addEventListener("click", (e) => {
+    const chip = e.target.closest("[data-fiel-min]");
+    if (!chip) return;
+    fielesMin = Number(chip.dataset.fielMin) || 2;
+    document.querySelectorAll("#fieles-filtros .fiel-chip").forEach(b => b.classList.toggle("active", b === chip));
+    renderFieles();
+  });
+
+  // ═══════════════════════════════════════════════════════════
+  // EMPRESAS — cartera de la consultora, no del vendedor
+  // ═══════════════════════════════════════════════════════════
+  const ETAPAS = [
+    { id: "prospecto",  label: "Prospecto",  color: "#94a3b8" },
+    { id: "cotizado",   label: "Cotizado",   color: "#f59e0b" },
+    { id: "cerrado",    label: "Cerrado",    color: "#3b82f6" },
+    { id: "programado", label: "Programado", color: "#8b5cf6" },
+    { id: "impartido",  label: "Impartido",  color: "#22c55e" }
+  ];
+  let empresas = [];
+  let empresaEditandoId = null;
+  let empFiltroEstado = "";
+  let unsubEmpresas = null;
+
+  function suscribirEmpresas() {
+    if (unsubEmpresas || !usuario?.consultoraId) return;
+    unsubEmpresas = onSnapshot(
+      query(collection(db, "empresas"), where("consultoraId", "==", usuario.consultoraId)),
+      (snap) => {
+        empresas = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+        empresas.sort((a, b) => (b.actualizadoEn?.toMillis?.() || b.creadoEn?.toMillis?.() || 0)
+                              - (a.actualizadoEn?.toMillis?.() || a.creadoEn?.toMillis?.() || 0));
+        if (document.getElementById("view-empresas")?.classList.contains("active")) renderEmpresas();
+      },
+      (e) => {
+        console.error("[EMPRESAS] Error cargando:", e);
+        const cont = document.getElementById("empresas-tabla");
+        if (cont) cont.innerHTML = `<div class="empty-apertura">
+          <strong>No se pudieron cargar las empresas</strong>
+          Falta publicar la regla de Firestore para la colección <code>empresas</code>.
+        </div>`;
+      }
+    );
+  }
+
+  function renderEmpresas() {
+    suscribirEmpresas();
+    const cont = document.getElementById("empresas-tabla");
+    const emb = document.getElementById("empresas-embudo");
+    if (!cont) return;
+
+    if (emb) {
+      emb.innerHTML = ETAPAS.map(et => {
+        const n = empresas.filter(e => (e.estado || "prospecto") === et.id).length;
+        return `<div class="embudo-card" style="--etapa-color:${et.color}">
+          <div class="embudo-num">${n}</div>
+          <div class="embudo-label">${et.label}</div>
+        </div>`;
+      }).join("");
+    }
+
+    const q = (document.getElementById("empresas-buscar")?.value || "").trim().toLowerCase();
+    let lista = empresas.slice();
+    if (empFiltroEstado) lista = lista.filter(e => (e.estado || "prospecto") === empFiltroEstado);
+    if (q) {
+      lista = lista.filter(e =>
+        (e.nombre || "").toLowerCase().includes(q) ||
+        (e.contacto || "").toLowerCase().includes(q) ||
+        (e.tema || "").toLowerCase().includes(q) ||
+        (e.giro || "").toLowerCase().includes(q)
+      );
+    }
+
+    if (lista.length === 0) {
+      cont.innerHTML = `<div class="empty-apertura">
+        <strong>${empresas.length === 0 ? "Todavía no hay empresas registradas" : "Sin coincidencias"}</strong>
+        ${empresas.length === 0 ? 'Da de alta la primera con el botón "Nueva empresa".' : "Prueba con otro filtro o búsqueda."}
+      </div>`;
+      return;
+    }
+
+    const filas = lista.map(e => {
+      const est = e.estado || "prospecto";
+      const etapa = ETAPAS.find(x => x.id === est) || ETAPAS[0];
+      const tel = String(e.telefono || "").replace(/\D/g, "");
+      return `<tr>
+        <td>
+          <div class="celda-fuerte">${escapeHtml(e.nombre || "(sin nombre)")}</div>
+          <div class="celda-mute">${escapeHtml([e.giro, e.ciudad].filter(Boolean).join(" · ") || "—")}</div>
+        </td>
+        <td>
+          <div>${escapeHtml(e.contacto || "—")}</div>
+          <div class="celda-mute">${escapeHtml(e.puesto || "")}</div>
+        </td>
+        <td>
+          <div>${escapeHtml(e.tema || "—")}</div>
+          ${e.participantes ? `<div class="celda-mute">${e.participantes} participantes</div>` : ""}
+        </td>
+        <td><span class="estado-pill estado-${est}">${etapa.label}</span></td>
+        <td style="text-align:right;white-space:nowrap">
+          <button class="btn-mini" data-editar-empresa="${e.id}">Editar</button>
+          ${tel ? `<button class="btn-mini-wa" data-wa-empresa="${escapeHtml(tel)}">WhatsApp</button>` : ""}
+        </td>
+      </tr>
+      ${e.notas ? `<tr><td colspan="5" style="padding:0 14px 11px;border-bottom:1px solid var(--border)">
+        <div class="celda-mute" style="white-space:pre-wrap">${escapeHtml(e.notas)}</div>
+      </td></tr>` : ""}`;
+    }).join("");
+
+    cont.innerHTML = `<div style="overflow-x:auto"><table class="tabla-simple">
+      <thead><tr>
+        <th>Empresa</th><th>Contacto</th><th>Qué quieren</th><th>Estado</th><th style="text-align:right">Acción</th>
+      </tr></thead>
+      <tbody>${filas}</tbody>
+    </table></div>`;
+
+    cont.querySelectorAll("[data-editar-empresa]").forEach(b => {
+      b.addEventListener("click", () => abrirModalEmpresa(b.dataset.editarEmpresa));
+    });
+    cont.querySelectorAll("[data-wa-empresa]").forEach(b => {
+      b.addEventListener("click", () => {
+        const t = b.dataset.waEmpresa;
+        window.open(`https://wa.me/${t.length === 10 ? "52" + t : t}`, "_blank");
+      });
+    });
+  }
+
+  function abrirModalEmpresa(id) {
+    empresaEditandoId = id || null;
+    const e = id ? empresas.find(x => x.id === id) : null;
+    document.getElementById("empresa-modal-title").textContent = e ? "Editar empresa" : "Nueva empresa";
+    const set = (campo, valor) => { document.getElementById(campo).value = valor ?? ""; };
+    set("emp-nombre", e?.nombre);
+    set("emp-giro", e?.giro);
+    set("emp-ciudad", e?.ciudad);
+    set("emp-contacto", e?.contacto);
+    set("emp-puesto", e?.puesto);
+    set("emp-telefono", e?.telefono);
+    set("emp-email", e?.email);
+    set("emp-tema", e?.tema);
+    set("emp-participantes", e?.participantes);
+    set("emp-notas", e?.notas);
+    document.getElementById("emp-estado").value = e?.estado || "prospecto";
+    document.getElementById("emp-error").textContent = "";
+    document.getElementById("modal-empresa").classList.remove("hidden");
+    document.getElementById("emp-nombre").focus();
+  }
+
+  function cerrarModalEmpresa() {
+    document.getElementById("modal-empresa").classList.add("hidden");
+    empresaEditandoId = null;
+  }
+
+  document.getElementById("btn-nueva-empresa")?.addEventListener("click", () => abrirModalEmpresa(null));
+  document.getElementById("empresa-modal-close")?.addEventListener("click", cerrarModalEmpresa);
+  document.getElementById("emp-cancelar")?.addEventListener("click", cerrarModalEmpresa);
+  document.getElementById("empresas-buscar")?.addEventListener("input", renderEmpresas);
+  document.getElementById("empresas-filtros")?.addEventListener("click", (e) => {
+    const chip = e.target.closest("[data-emp-estado]");
+    if (!chip) return;
+    empFiltroEstado = chip.dataset.empEstado || "";
+    document.querySelectorAll("#empresas-filtros .fiel-chip").forEach(b => b.classList.toggle("active", b === chip));
+    renderEmpresas();
+  });
+
+  document.getElementById("emp-guardar")?.addEventListener("click", async () => {
+    const err = document.getElementById("emp-error");
+    const val = c => (document.getElementById(c).value || "").trim();
+    const nombre = val("emp-nombre");
+    if (!nombre) { err.textContent = "El nombre de la empresa es obligatorio."; return; }
+
+    const btn = document.getElementById("emp-guardar");
+    btn.disabled = true;
+    const textoPrevio = btn.textContent;
+    btn.textContent = "Guardando...";
+    err.textContent = "";
+
+    const datos = {
+      nombre,
+      giro: val("emp-giro"),
+      ciudad: val("emp-ciudad"),
+      contacto: val("emp-contacto"),
+      puesto: val("emp-puesto"),
+      telefono: val("emp-telefono"),
+      email: val("emp-email"),
+      tema: val("emp-tema"),
+      participantes: Number(val("emp-participantes")) || 0,
+      estado: document.getElementById("emp-estado").value || "prospecto",
+      notas: val("emp-notas"),
+      consultoraId: usuario.consultoraId,
+      actualizadoEn: serverTimestamp(),
+      actualizadoPor: usuario.uid
+    };
+
+    try {
+      if (empresaEditandoId) {
+        await updateDoc(doc(db, "empresas", empresaEditandoId), datos);
+        toast("Empresa actualizada", "success");
+      } else {
+        await addDoc(collection(db, "empresas"), {
+          ...datos,
+          creadoEn: serverTimestamp(),
+          registradoPor: usuario.uid
+        });
+        toast("Empresa registrada", "success");
+      }
+      cerrarModalEmpresa();
+    } catch (e2) {
+      console.error("[EMPRESAS] Error guardando:", e2);
+      err.textContent = "No se pudo guardar: " + (e2.message || "error");
+    } finally {
+      btn.disabled = false;
+      btn.textContent = textoPrevio;
+    }
+  });
 
   // ─── CARGAR APERTURAS (cronograma read-only) ───
   let aperturasVend = [];
