@@ -39,16 +39,6 @@
     text-transform: uppercase;
   }
 
-  .sheet-counter {
-    background: rgba(255,255,255,0.18);
-    padding: 6px 14px;
-    border-radius: 999px;
-    font-size: 12.5px;
-    font-weight: 600;
-  }
-
-  .sheet-counter strong { color: var(--gold); font-weight: 800; }
-
   .sheet-instructions {
     background: var(--yellow-soft);
     border-bottom: 1px solid var(--yellow-bg);
@@ -1444,9 +1434,6 @@
             <div class="sheet-title" id="sheet-title">Aperturas de grupo</div>
             <div style="font-size:11.5px;opacity:.85;margin-top:2px">Cada pestaña es una fecha de apertura · Cada tabla es un curso del grupo</div>
           </div>
-          <div class="sheet-counter">
-            Total alumnos: <strong id="sheet-counter">0</strong>
-          </div>
         </div>
 
         <div class="sheet-instructions">
@@ -2262,7 +2249,6 @@
     document.getElementById("stat-semana").textContent = enSemana;
 
     document.getElementById("stat-certificados").textContent = certificados.length;
-    document.getElementById("sheet-counter").textContent = alumnos.length + pendingNewRows.length;
 
     // Programados
     const programados = alumnos.filter(a => a.estado === "programado").length;
