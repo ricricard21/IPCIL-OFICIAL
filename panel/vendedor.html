@@ -662,24 +662,30 @@
     margin-bottom: 6px;
   }
 
-  /* Aviso del buscador: el alumno está en otra fecha de apertura */
-  .aviso-otras-aperturas {
-    margin: 12px 20px 4px;
-    padding: 12px 14px;
+  /* Resultados de búsqueda entre aperturas */
+  .resumen-busqueda {
+    margin: 12px 20px 0;
+    padding: 9px 14px;
+    font-size: 12px;
+    color: #92400e;
     background: #fffbeb;
     border: 1px solid #fcd34d;
     border-radius: 10px;
   }
-  .aviso-otras-titulo {
-    font-size: 12px;
+  .resumen-busqueda strong { font-weight: 800; }
+
+  /* Bloque de un curso que pertenece a otra fecha de apertura */
+  .chip-fecha-bloque {
+    display: inline-block;
+    margin-bottom: 5px;
+    padding: 2px 9px;
+    font-size: 11px;
     font-weight: 700;
-    color: #92400e;
-    margin-bottom: 8px;
-  }
-  .aviso-otras-chips {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
+    letter-spacing: .02em;
+    color: #fff;
+    background: rgba(255, 255, 255, .22);
+    border: 1px solid rgba(255, 255, 255, .35);
+    border-radius: 999px;
   }
   .btn-ir-apertura {
     display: inline-flex;
@@ -2463,56 +2469,51 @@
       return false;
     }
 
-    // Filtrar alumnos de la apertura actual
-    let alumnosAp = alumnos.filter(a => getAperturaKey(a) === aperturaActual);
-    let pendientesAp = pendingNewRows.filter(r => (r.aperturaKey || "sin-asignar") === aperturaActual);
+    // Agrupar en bloques. La clave lleva la apertura además del curso, porque
+    // al buscar se muestran alumnos de TODAS las fechas, no solo de la abierta.
+    const porCurso = new Map();                                  // "apertura||cursoId"
+    const claveBloque = (ap, c) => ap + "||" + (c || "sin-curso");
+    const meter = (k, campo, item) => {
+      if (!porCurso.has(k)) porCurso.set(k, { alumnos: [], pendientes: [] });
+      porCurso.get(k)[campo].push(item);
+    };
 
-    if (search) alumnosAp = alumnosAp.filter(coincideAlumno);
+    let resumenBusqueda = "";
 
-    // Con búsqueda activa, avisa si el alumno está en OTRAS fechas de apertura.
-    // No se mezclan en la tabla a propósito: los envíos y el link de grupo van
-    // atados a la apertura abierta, así que se ofrece saltar a esa fecha.
-    let avisoOtrasAperturas = "";
     if (search) {
-      const otras = new Map();
-      alumnos.forEach(a => {
-        const k = getAperturaKey(a);
-        if (k === aperturaActual) return;
-        if (!coincideAlumno(a)) return;
-        otras.set(k, (otras.get(k) || 0) + 1);
-      });
-      if (otras.size > 0) {
-        const chips = [...otras.entries()]
-          .sort((x, y) => (x[0] > y[0] ? -1 : 1))
-          .map(([k, n]) => `<button type="button" class="btn-ir-apertura" data-ir-apertura="${k}">
-              ${k === "sin-asignar" ? "📋" : "📅"} ${labelApertura(k)}
-              <span class="ir-apertura-count">${n}</span>
-            </button>`).join("");
-        const totalOtras = [...otras.values()].reduce((s, n) => s + n, 0);
-        avisoOtrasAperturas = `<div class="aviso-otras-aperturas">
-          <div class="aviso-otras-titulo">🔎 ${totalOtras} coincidencia${totalOtras === 1 ? "" : "s"} en otras fechas de apertura</div>
-          <div class="aviso-otras-chips">${chips}</div>
+      // Búsqueda: barre todas las aperturas
+      const hallados = alumnos.filter(coincideAlumno);
+      hallados.forEach(a => meter(claveBloque(getAperturaKey(a), a.cursoId), "alumnos", a));
+      const fechas = new Set(hallados.map(getAperturaKey));
+      if (hallados.length > 0) {
+        resumenBusqueda = `<div class="resumen-busqueda">
+          🔎 <strong>${hallados.length}</strong> alumno${hallados.length === 1 ? "" : "s"}
+          en <strong>${fechas.size}</strong> fecha${fechas.size === 1 ? "" : "s"} de apertura
         </div>`;
       }
+    } else {
+      // Sin búsqueda: solo la apertura abierta, como siempre
+      alumnos
+        .filter(a => getAperturaKey(a) === aperturaActual)
+        .forEach(a => meter(claveBloque(aperturaActual, a.cursoId), "alumnos", a));
+      pendingNewRows
+        .filter(r => (r.aperturaKey || "sin-asignar") === aperturaActual)
+        .forEach(r => meter(claveBloque(aperturaActual, r.cursoId), "pendientes", r));
     }
 
-    // Agrupar por curso
-    const porCurso = new Map();
-    alumnosAp.forEach(a => {
-      const k = a.cursoId || "sin-curso";
-      if (!porCurso.has(k)) porCurso.set(k, { alumnos: [], pendientes: [] });
-      porCurso.get(k).alumnos.push(a);
-    });
-    pendientesAp.forEach(r => {
-      const k = r.cursoId || "sin-curso";
-      if (!porCurso.has(k)) porCurso.set(k, { alumnos: [], pendientes: [] });
-      porCurso.get(k).pendientes.push(r);
+    // La apertura abierta va primero; las demás por fecha, de la más nueva atrás
+    const bloquesOrdenados = [...porCurso.entries()].sort((x, y) => {
+      const apX = x[0].split("||")[0], apY = y[0].split("||")[0];
+      if (apX === apY) return 0;
+      if (apX === aperturaActual) return -1;
+      if (apY === aperturaActual) return 1;
+      return apX > apY ? -1 : 1;
     });
 
     if (porCurso.size === 0) {
-      cont.innerHTML = avisoOtrasAperturas + `<div class="empty-apertura">
-        <strong>${labelApertura(aperturaActual)} — ${search ? "sin coincidencias" : "sin alumnos"}</strong>
-        ${search ? "Ningún alumno de esta fecha coincide con la búsqueda." : `Agrega alumnos a esta apertura con el botón "+" abajo`}
+      cont.innerHTML = `<div class="empty-apertura">
+        <strong>${search ? "Sin coincidencias" : labelApertura(aperturaActual) + " — sin alumnos"}</strong>
+        ${search ? "Ningún alumno coincide con esa búsqueda, en ninguna fecha de apertura." : `Agrega alumnos a esta apertura con el botón "+" abajo`}
       </div>
       <button class="btn btn-primary" id="btn-add-row" style="margin:0 20px 20px;display:flex;align-items:center;gap:6px">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 5v14M5 12h14"/></svg>
@@ -2523,7 +2524,13 @@
     }
 
     let html = "";
-    porCurso.forEach((data, cursoId) => {
+    bloquesOrdenados.forEach(([claveK, data]) => {
+      const apBloque = claveK.split("||")[0];
+      const cursoIdRaw = claveK.slice(apBloque.length + 2);
+      const cursoId = cursoIdRaw === "sin-curso" ? "" : cursoIdRaw;
+      // Un bloque de otra fecha solo se lee: sus envíos y su link de grupo
+      // pertenecen a esa apertura, no a la que está abierta
+      const esOtraApertura = apBloque !== aperturaActual;
       const curso = cursos.find(c => c.id === cursoId);
       const nombreCurso = curso ? curso.nombre : "(Sin curso asignado)";
       const ponente = curso?.ponente || "";
@@ -2548,11 +2555,15 @@
       html += `<div class="curso-bloque">
         <div class="curso-bloque-header">
           <div class="curso-bloque-titulo">
+            ${esOtraApertura ? `<div class="chip-fecha-bloque">${apBloque === "sin-asignar" ? "📋" : "📅"} ${labelApertura(apBloque)}</div>` : ''}
             ${escapeHtml(nombreCurso)}
             ${ponente ? `<div style="font-size:11px;font-weight:500;opacity:.85;margin-top:3px">Ponente: ${escapeHtml(ponente)}</div>` : ''}
           </div>
           <div class="curso-bloque-actions">
             <span class="curso-bloque-badge">${enviados} enviados · ${pendientesEnvio} pendientes</span>
+            ${esOtraApertura ? `
+              <button type="button" class="btn-ir-apertura" data-ir-apertura="${apBloque}">Abrir esta fecha →</button>
+            ` : `
             ${notasPendientesCurso > 0 ? `
               <button class="filtro-pendientes-btn ${filtroSoloNotasPendientes ? 'active' : ''}" data-filtro-pendientes="${cursoId}" title="Solo casos con nota pendiente">
                 🔴 ${filtroSoloNotasPendientes ? 'Ver todos' : `Pendientes (${notasPendientesCurso})`}
@@ -2604,13 +2615,14 @@
                 ⚡ Generar todos (${elegiblesGenerar.length})
               </button>
             ` : ''}
+            `}
           </div>
         </div>
         <div style="overflow-x:auto">
           <table class="sheet-table">
             <thead>
               <tr>
-                <th class="row-color-checkbox-th">${cursoId ? `<input type="checkbox" class="row-color-checkbox" data-check-todos="${cursoId}" title="Seleccionar todos los alumnos de este curso">` : ''}</th>
+                <th class="row-color-checkbox-th">${cursoId && !esOtraApertura ? `<input type="checkbox" class="row-color-checkbox" data-check-todos="${cursoId}" title="Seleccionar todos los alumnos de este curso">` : ''}</th>
                 <th style="width:40px">#</th>
                 <th style="width:230px">Nombre</th>
                 <th style="width:140px">Teléfono</th>
@@ -2620,7 +2632,7 @@
                 <th style="width:160px">Acción</th>
               </tr>
             </thead>
-            <tbody>${renderRowsBloque(alumnosFiltrados, pendientesFiltrados, cursoId)}</tbody>
+            <tbody>${renderRowsBloque(alumnosFiltrados, pendientesFiltrados, cursoId, esOtraApertura)}</tbody>
           </table>
         </div>
         <button class="btn-add-row-bloque" data-add-curso="${cursoId}">
@@ -2638,11 +2650,11 @@
       </button>
     </div>`;
 
-    cont.innerHTML = avisoOtrasAperturas + html;
+    cont.innerHTML = resumenBusqueda + html;
     bindBloqueEvents();
   }
 
-  function renderRowsBloque(alumnosArr, pendientesArr, cursoIdBloque) {
+  function renderRowsBloque(alumnosArr, pendientesArr, cursoIdBloque, soloLectura) {
     let html = "";
     let n = 1;
     alumnosArr.forEach(a => {
@@ -2653,7 +2665,7 @@
       const colorClass = bgColor ? "has-row-color" : "";
       const isChecked = filasSeleccionadas.has(a.id) ? "checked" : "";
       html += `<tr data-alumno-id="${a.id}" data-curso-fila="${cursoIdBloque}" class="${yaGenerado ? 'saved' : ''} ${colorClass}" ${styleBg}>
-        <td class="row-color-checkbox-td"><input type="checkbox" class="row-color-checkbox" data-check-alumno="${a.id}" data-check-curso="${cursoIdBloque}" ${isChecked}></td>
+        <td class="row-color-checkbox-td">${soloLectura ? '' : `<input type="checkbox" class="row-color-checkbox" data-check-alumno="${a.id}" data-check-curso="${cursoIdBloque}" ${isChecked}>`}</td>
         <td class="sheet-row-num">${n++}</td>
         <td>${yaGenerado
           ? `<div class="sheet-cell-fixed">${escapeHtml(a.nombre)}</div>`
