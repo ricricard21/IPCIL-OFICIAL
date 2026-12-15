@@ -2223,7 +2223,7 @@
     </div>
     <div class="wa-modal-sub" id="waDirectoCursoNombre">Curso</div>
 
-    <label class="wa-modal-label">¿Qué quieres enviar?</label>
+    <label class="wa-modal-label" id="waDirectoTiposLabel">¿Qué quieres enviar?</label>
     <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px" id="waDirectoTipos">
       <button type="button" class="wa-tipo-chip active" data-watipo="grupo">💬 Abrir grupo</button>
       <button type="button" class="wa-tipo-chip" data-watipo="membresia">⭐ Membresía</button>
@@ -2722,6 +2722,10 @@
     res.textContent = "";
     document.getElementById("waDirectoLinkError").textContent = "";
 
+    // Desde Clientes fieles solo cabe invitar a un curso: abrir grupo manda el
+    // link de una apertura que a este cliente no le toca, y la membresía tiene
+    // su propio candado de 30 días en el registro de ventas.
+    mostrarTiposWaDirecto(false);
     waDirectoSetTipo("invitacion");
     pintarListaWaFiel();
     document.getElementById("waDirectoOverlay").classList.add("open");
@@ -2729,6 +2733,15 @@
 
   // El modal normal arma su lista desde el DOM del bloque de ventas; aquí hay
   // un solo destinatario, así que se pinta a mano.
+  // true: los tres chips (registro de ventas) · false: solo "Invitar a curso"
+  function mostrarTiposWaDirecto(todos) {
+    document.querySelectorAll("#waDirectoTipos .wa-tipo-chip").forEach(ch => {
+      ch.style.display = (todos || ch.dataset.watipo === "invitacion") ? "" : "none";
+    });
+    const lbl = document.getElementById("waDirectoTiposLabel");
+    if (lbl) lbl.style.display = todos ? "" : "none";
+  }
+
   function pintarListaWaFiel() {
     const cont = document.getElementById("waDirectoLista");
     if (!cont) return;
@@ -4556,6 +4569,7 @@
   function abrirModalWaDirecto(cursoId, cursoNombre, btnOrigen) {
     if (!whatsappVinculado()) { abrirModalVincularWA(); return; }
     waDirectoModoFiel = false;
+    mostrarTiposWaDirecto(true);
     waDirectoCursoId = cursoId;
     waDirectoCursoNombre = cursoNombre;
     waDirectoBloqueEl = btnOrigen.closest(".curso-bloque");
