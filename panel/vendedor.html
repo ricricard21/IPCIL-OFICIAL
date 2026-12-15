@@ -107,17 +107,6 @@
   .cf-tramo.frio .cf-tramo-count { background: #dc2626; }
   .cf-tramo.nover .cf-tramo-count { background: #94a3b8; }
   .cf-tramo-detalle { flex: 1; font-size: 11.5px; color: var(--muted); }
-  .cf-copiar {
-    padding: 5px 11px;
-    font-size: 11.5px;
-    font-weight: 700;
-    color: #0b4ea2;
-    background: #eff6ff;
-    border: 1px solid #bfdbfe;
-    border-radius: 7px;
-    white-space: nowrap;
-  }
-  .cf-copiar:hover { background: #dbeafe; }
 
   .cf-lista { padding: 0 0 6px; }
   .cf-lista .tabla-fieles { table-layout: fixed; }
@@ -2537,14 +2526,12 @@
 
     cont.innerHTML = porTramo.map(t => {
       const abierto = fielesTramosAbiertos.has(t.id);
-      const tels = t.clientes.map(c => telBonito(c.telefono) ? String(c.telefono).replace(/\D/g, "").slice(-10) : "").filter(Boolean);
       return `<div class="cf-tramo ${t.frio ? "frio" : ""} ${t.nover ? "nover" : ""}">
         <button type="button" class="cf-tramo-head" data-tramo="${t.id}">
           <span class="cf-flecha ${abierto ? "abierta" : ""}">›</span>
           <span class="cf-tramo-label">${t.label}</span>
           <span class="cf-tramo-count">${t.clientes.length}</span>
           <span class="cf-tramo-detalle">${t.nover ? "⚠️ " + t.detalle + " — déjalos descansar" : t.detalle}</span>
-          ${tels.length && !t.nover ? `<span class="cf-copiar" data-copiar-tramo="${t.id}" title="Copiar los ${tels.length} teléfonos de este grupo">Copiar tels</span>` : ""}
         </button>
         <div class="cf-lista ${abierto ? "" : "hidden"}" data-grid="${t.id}">
           <table class="tabla-simple tabla-fieles">
@@ -2564,31 +2551,12 @@
     // Abrir y cerrar cada tramo
     cont.querySelectorAll("[data-tramo]").forEach(b => {
       b.addEventListener("click", (ev) => {
-        if (ev.target.closest("[data-copiar-tramo]")) return;   // el botón de copiar no despliega
         const id = b.dataset.tramo;
         if (fielesTramosAbiertos.has(id)) fielesTramosAbiertos.delete(id);
         else fielesTramosAbiertos.add(id);
         const grid = cont.querySelector(`[data-grid="${id}"]`);
         grid?.classList.toggle("hidden", !fielesTramosAbiertos.has(id));
         b.querySelector(".cf-flecha")?.classList.toggle("abierta", fielesTramosAbiertos.has(id));
-      });
-    });
-
-    // Copiar los teléfonos del tramo, para armar la campaña del día
-    cont.querySelectorAll("[data-copiar-tramo]").forEach(b => {
-      b.addEventListener("click", async (ev) => {
-        ev.stopPropagation();
-        const t = porTramo.find(x => x.id === b.dataset.copiarTramo);
-        if (!t) return;
-        const tels = t.clientes
-          .map(c => telBonito(c.telefono) ? String(c.telefono).replace(/\D/g, "").slice(-10) : "")
-          .filter(Boolean);
-        try {
-          await navigator.clipboard.writeText(tels.join("\n"));
-          toast(`${tels.length} teléfono${tels.length === 1 ? "" : "s"} copiado${tels.length === 1 ? "" : "s"}`, "success");
-        } catch (_) {
-          toast("No se pudo copiar. Revisa los permisos del navegador.", "error");
-        }
       });
     });
 
