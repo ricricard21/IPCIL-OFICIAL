@@ -2419,10 +2419,10 @@
                   + pendingNewRows.filter(r => (r.aperturaKey || "sin-asignar") === k).length;
       const isActive = k === aperturaActual;
       const icono = k === "sin-asignar" ? "📋" : "📅";
-      return `<button class="apertura-tab ${isActive ? 'active' : ''}" data-apertura="${k}">
+      // El total va en el title, no a la vista: ensuciaba la fila de pestañas
+      return `<button class="apertura-tab ${isActive ? 'active' : ''}" data-apertura="${k}" title="${cuenta} alumno${cuenta === 1 ? "" : "s"}">
         <span>${icono}</span>
         <span>${labelApertura(k)}</span>
-        <span class="tab-count">${cuenta}</span>
       </button>`;
     }).join("");
 
