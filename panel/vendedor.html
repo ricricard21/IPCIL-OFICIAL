@@ -2935,9 +2935,12 @@
       (e) => {
         console.error("[CERT-MEDIDA] Error cargando:", e);
         const c = document.getElementById("cm-historial");
+        const faltaIndice = String(e?.message || "").includes("requires an index");
         if (c) c.innerHTML = `<div class="empty-apertura">
           <strong>No se pudo cargar el historial</strong>
-          Revisa que la regla de Firestore permita leer certificados de tu consultora.
+          ${faltaIndice
+            ? "Falta un índice en Firestore. Abre la consola del navegador (F12): Firebase deja ahí un link para crearlo de un clic."
+            : "Revisa que la regla de Firestore permita leer certificados de tu consultora."}
         </div>`;
       }
     );
@@ -3046,7 +3049,7 @@
       <tbody>${certsMedida.map(c => `<tr>
         <td>
           <div class="celda-fuerte">${escapeHtml(c.nombreAlumno || "—")}</div>
-          <div class="celda-mute">${escapeHtml(c.email || "")}</div>
+          <div class="celda-mute">${escapeHtml(c.emailAlumno || c.email || "")}</div>
         </td>
         <td>
           <div>${escapeHtml(c.nombreCurso || "—")}</div>
