@@ -51,6 +51,11 @@
     padding: 7px 10px;
   }
   .pista-cm strong { font-weight: 700; }
+  .pista-cm.pista-cm-ojo {
+    color: #92400e;
+    background: #fffbeb;
+    border-color: #fcd34d;
+  }
 
   /* Aviso de que el certificado a medida queda auditable */
   .aviso-cm {
@@ -1980,7 +1985,7 @@
             </div>
             <div class="campo">
               <label>Ponente o instructor</label>
-              <input type="text" id="cm-ponente" class="input" placeholder="Se llena solo al elegir el curso" autocomplete="off">
+              <input type="text" id="cm-ponente" class="input" placeholder="Se llena solo si el curso lo tiene" autocomplete="off">
             </div>
             <div class="campo campo-ancho">
               <label>Nota interna</label>
@@ -2986,15 +2991,29 @@
 
     cmCursoIdElegido = c.id;
     inp.value = c.nombre || "";
-    set("cm-ponente", c.ponente || "");
+
+    // El ponente puede venir bajo varios nombres según cuándo se dio de alta el curso
+    const ponente = String(c.ponente || c.nombrePonente || c.instructor || "").trim();
+    set("cm-ponente", ponente);
     set("cm-duracion", c.duracion || "");
     const selMod = document.getElementById("cm-modalidad");
     if (selMod && c.modalidad && [...selMod.options].some(o => o.value === c.modalidad)) {
       selMod.value = c.modalidad;
     }
 
-    // Que se vea de dónde salió lo que se llenó solo, y que es cambiable
-    pista.innerHTML = `Se llenó con los datos del curso. <strong>Cámbialos si este certificado va distinto</strong> — por ejemplo la duración.`;
+    // Decir qué se llenó y qué faltó, en vez de dejar el campo vacío sin explicación
+    const faltantes = [];
+    if (!ponente) faltantes.push("ponente");
+    if (!c.duracion) faltantes.push("duración");
+
+    if (faltantes.length) {
+      pista.innerHTML = `Este curso no tiene <strong>${faltantes.join(" ni ")}</strong> capturado en coordinación.
+        Escríbelo aquí a mano, o captúralo en el curso para que salga solo la próxima vez.`;
+      pista.className = "pista-cm pista-cm-ojo";
+    } else {
+      pista.innerHTML = `Se llenó con los datos del curso. <strong>Cámbialos si este certificado va distinto</strong> — por ejemplo la duración.`;
+      pista.className = "pista-cm";
+    }
     pista.classList.remove("hidden");
   });
 
@@ -3087,13 +3106,20 @@
         notaInterna: val("cm-nota"),
         cursoIdOrigen: cmCursoIdElegido || null
       });
-      toast(`Certificado ${r.data.folio} enviado a ${email}`, "success");
+      if (r.data?.correoOk === false) {
+        toast(`Certificado ${r.data.folio} creado, pero el correo no salió. Mándaselo a mano.`, "error");
+      } else {
+        toast(`Certificado ${r.data.folio} enviado a ${email}`, "success");
+      }
       limpiarFormCM();
     } catch (e) {
       console.error("[CERT-MEDIDA] Error:", e);
+      // El backend manda el motivo exacto; mostrarlo tal cual ahorra ir al log
       err.textContent = e.code === "functions/not-found"
         ? "Falta desplegar la función generarCertificadoMedida en el backend."
-        : "No se pudo expedir: " + (e.message || "error");
+        : (e.message && e.message !== "internal")
+          ? e.message
+          : "El backend falló sin decir por qué. Revisa el log: firebase functions:log --only generarCertificadoMedida";
     } finally {
       btn.disabled = false; btn.textContent = textoPrevio;
     }
