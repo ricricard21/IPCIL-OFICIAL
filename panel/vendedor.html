@@ -39,6 +39,19 @@
     text-transform: uppercase;
   }
 
+  /* Pista bajo el desplegable de curso */
+  .pista-cm {
+    margin-top: 7px;
+    font-size: 11.5px;
+    line-height: 1.4;
+    color: #0e7490;
+    background: #ecfeff;
+    border: 1px solid #a5f3fc;
+    border-radius: 8px;
+    padding: 7px 10px;
+  }
+  .pista-cm strong { font-weight: 700; }
+
   /* Aviso de que el certificado a medida queda auditable */
   .aviso-cm {
     margin-top: 14px;
@@ -1942,8 +1955,12 @@
 
             <div class="campo-separador">El certificado</div>
             <div class="campo campo-ancho">
-              <label>Nombre del curso *</label>
-              <input type="text" id="cm-curso" class="input" placeholder="Tal cual debe salir en el certificado" autocomplete="off">
+              <label>Curso *</label>
+              <select id="cm-curso-select" class="input">
+                <option value="">Elige un curso del catálogo...</option>
+              </select>
+              <input type="text" id="cm-curso" class="input hidden" placeholder="Nombre del curso, tal cual debe salir impreso" autocomplete="off" style="margin-top:8px">
+              <div id="cm-curso-pista" class="pista-cm hidden"></div>
             </div>
             <div class="campo">
               <label>Duración *</label>
@@ -1963,7 +1980,7 @@
             </div>
             <div class="campo">
               <label>Ponente o instructor</label>
-              <input type="text" id="cm-ponente" class="input" placeholder="Opcional" autocomplete="off">
+              <input type="text" id="cm-ponente" class="input" placeholder="Se llena solo al elegir el curso" autocomplete="off">
             </div>
             <div class="campo campo-ancho">
               <label>Nota interna</label>
@@ -2921,8 +2938,69 @@
     );
   }
 
+  // El curso elegido del catálogo, para dejar rastro de dónde salió
+  let cmCursoIdElegido = null;
+
+  function llenarSelectCursosCM() {
+    const sel = document.getElementById("cm-curso-select");
+    if (!sel) return;
+    const previo = sel.value;
+    sel.innerHTML = `<option value="">Elige un curso del catálogo...</option>`
+      + (cursos || []).map(c =>
+          `<option value="${escapeHtml(c.id)}">${escapeHtml(c.nombre || "(sin nombre)")}</option>`
+        ).join("")
+      + `<option value="__otro__">✏️ Otro — escribirlo a mano</option>`;
+    // Si ya había algo elegido y sigue existiendo, respetarlo
+    if (previo && sel.querySelector(`option[value="${CSS.escape(previo)}"]`)) sel.value = previo;
+  }
+
+  document.getElementById("cm-curso-select")?.addEventListener("change", (e) => {
+    const v = e.target.value;
+    const inp = document.getElementById("cm-curso");
+    const pista = document.getElementById("cm-curso-pista");
+    const set = (id, val) => { const el = document.getElementById(id); if (el) el.value = val; };
+
+    if (v === "__otro__") {
+      // Curso que no está en el catálogo: se captura todo a mano
+      cmCursoIdElegido = null;
+      inp.classList.remove("hidden");
+      inp.value = "";
+      inp.focus();
+      pista.classList.add("hidden");
+      set("cm-ponente", ""); set("cm-duracion", "");
+      return;
+    }
+
+    inp.classList.add("hidden");
+
+    if (!v) {
+      cmCursoIdElegido = null;
+      inp.value = "";
+      pista.classList.add("hidden");
+      set("cm-ponente", ""); set("cm-duracion", "");
+      return;
+    }
+
+    const c = (cursos || []).find(x => x.id === v);
+    if (!c) return;
+
+    cmCursoIdElegido = c.id;
+    inp.value = c.nombre || "";
+    set("cm-ponente", c.ponente || "");
+    set("cm-duracion", c.duracion || "");
+    const selMod = document.getElementById("cm-modalidad");
+    if (selMod && c.modalidad && [...selMod.options].some(o => o.value === c.modalidad)) {
+      selMod.value = c.modalidad;
+    }
+
+    // Que se vea de dónde salió lo que se llenó solo, y que es cambiable
+    pista.innerHTML = `Se llenó con los datos del curso. <strong>Cámbialos si este certificado va distinto</strong> — por ejemplo la duración.`;
+    pista.classList.remove("hidden");
+  });
+
   function renderCertificadosMedida() {
     suscribirCertsMedida();
+    llenarSelectCursosCM();
     const f = document.getElementById("cm-fecha");
     if (f && !f.value) f.value = new Date().toISOString().slice(0, 10);
     pintarHistorialCM();
@@ -2968,6 +3046,11 @@
   function limpiarFormCM() {
     ["cm-nombre", "cm-email", "cm-curso", "cm-duracion", "cm-ponente", "cm-nota"]
       .forEach(id => { const el = document.getElementById(id); if (el) el.value = ""; });
+    cmCursoIdElegido = null;
+    const selC = document.getElementById("cm-curso-select");
+    if (selC) selC.value = "";
+    document.getElementById("cm-curso")?.classList.add("hidden");
+    document.getElementById("cm-curso-pista")?.classList.add("hidden");
     const f = document.getElementById("cm-fecha");
     if (f) f.value = new Date().toISOString().slice(0, 10);
     document.getElementById("cm-error").textContent = "";
@@ -2983,7 +3066,7 @@
 
     if (!nombre) { err.textContent = "Falta el nombre de quien recibe el certificado."; return; }
     if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { err.textContent = "El correo no es válido."; return; }
-    if (!curso) { err.textContent = "Falta el nombre del curso."; return; }
+    if (!curso) { err.textContent = "Elige un curso del catálogo, o escoge \"Otro\" y escríbelo."; return; }
     if (!duracion) { err.textContent = "Falta la duración."; return; }
 
     const btn = document.getElementById("cm-generar");
@@ -3001,7 +3084,8 @@
         modalidad: document.getElementById("cm-modalidad").value || "En línea",
         fecha: document.getElementById("cm-fecha").value || null,
         ponente: val("cm-ponente"),
-        notaInterna: val("cm-nota")
+        notaInterna: val("cm-nota"),
+        cursoIdOrigen: cmCursoIdElegido || null
       });
       toast(`Certificado ${r.data.folio} enviado a ${email}`, "success");
       limpiarFormCM();
@@ -3459,6 +3543,7 @@
       if (typeof renderSheet === "function") renderSheet();
       if (typeof actualizarStats === "function") actualizarStats();
       if (typeof renderResumen === "function") renderResumen();
+      if (typeof llenarSelectCursosCM === "function") llenarSelectCursosCM();
     },
     (e) => { console.error("Error cargando cursos:", e); toast("Error cargando cursos", "error"); }
   );
