@@ -2995,19 +2995,29 @@
     cmCursoIdElegido = c.id;
     inp.value = c.nombre || "";
 
-    // El ponente puede venir bajo varios nombres según cuándo se dio de alta el curso
-    const ponente = String(c.ponente || c.nombrePonente || c.instructor || "").trim();
+    // El ponente suele vivir en la apertura, no en el curso: ahí lo captura
+    // coordinación al programar. Se busca en la apertura más reciente de
+    // este curso y, si no, en el curso.
+    const apsCurso = (aperturasVend || [])
+      .filter(a => a.cursoId === c.id && String(a.ponente || "").trim())
+      .sort((a, b) => (b.creadoEn?.toMillis?.() || 0) - (a.creadoEn?.toMillis?.() || 0));
+    const ponente = String(
+      apsCurso[0]?.ponente || c.ponente || c.nombrePonente || c.instructor || ""
+    ).trim();
+    // La duración y la modalidad siguen el mismo camino
+    const duracionCurso = String(apsCurso[0]?.duracion || c.duracion || "").trim();
+    const modalidadCurso = String(apsCurso[0]?.modalidad || c.modalidad || "").trim();
     set("cm-ponente", ponente);
-    set("cm-duracion", c.duracion || "");
+    set("cm-duracion", duracionCurso);
     const selMod = document.getElementById("cm-modalidad");
-    if (selMod && c.modalidad && [...selMod.options].some(o => o.value === c.modalidad)) {
-      selMod.value = c.modalidad;
+    if (selMod && modalidadCurso && [...selMod.options].some(o => o.value === modalidadCurso)) {
+      selMod.value = modalidadCurso;
     }
 
     // Decir qué se llenó y qué faltó, en vez de dejar el campo vacío sin explicación
     const faltantes = [];
     if (!ponente) faltantes.push("ponente");
-    if (!c.duracion) faltantes.push("duración");
+    if (!duracionCurso) faltantes.push("duración");
 
     if (faltantes.length) {
       pista.innerHTML = `Este curso no tiene <strong>${faltantes.join(" ni ")}</strong> capturado en coordinación.
