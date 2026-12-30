@@ -1686,9 +1686,9 @@
       <div class="kpi-grid">
         <div class="kpi">
           <div class="kpi-content">
-            <div class="kpi-label">Mis alumnos</div>
-            <div class="kpi-value" id="stat-total">0</div>
-            <span class="kpi-trend kpi-trend-flat"><span id="stat-semana">0</span> esta semana</span>
+            <div class="kpi-label">Alumnos de la semana</div>
+            <div class="kpi-value" id="stat-semana">0</div>
+            <span class="kpi-trend kpi-trend-flat" data-rango-semana>esta semana</span>
           </div>
           <div class="kpi-icon kpi-icon-blue">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>
@@ -1696,9 +1696,9 @@
         </div>
         <div class="kpi">
           <div class="kpi-content">
-            <div class="kpi-label">Certificados emitidos</div>
+            <div class="kpi-label">Certificados de la semana</div>
             <div class="kpi-value" id="stat-certificados">0</div>
-            <span class="kpi-trend kpi-trend-flat" id="stat-programados">0 programados</span>
+            <span class="kpi-trend kpi-trend-flat" data-rango-semana>esta semana</span>
           </div>
           <div class="kpi-icon kpi-icon-green">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="m9 15 2 2 4-4"/></svg>
@@ -1706,17 +1706,7 @@
         </div>
         <div class="kpi">
           <div class="kpi-content">
-            <div class="kpi-label">Mi comisión hoy</div>
-            <div class="kpi-value" id="stat-comision">$0</div>
-            <span class="kpi-trend kpi-trend-flat" id="stat-comision-pct">— por venta</span>
-          </div>
-          <div class="kpi-icon kpi-icon-gold">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
-          </div>
-        </div>
-        <div class="kpi">
-          <div class="kpi-content">
-            <div class="kpi-label">Mi ranking</div>
+            <div class="kpi-label">Mi ranking de la semana</div>
             <div class="kpi-value" id="stat-ranking">—</div>
             <span class="kpi-trend kpi-trend-flat" id="stat-ranking-text">en la consultora</span>
           </div>
@@ -3616,18 +3606,36 @@
     }
   );
 
+  // ─── SEMANA EN CURSO (lunes a domingo, hora de México) ───
+  function diaMX(d) {
+    return d.toLocaleDateString("en-CA", { timeZone: "America/Mexico_City" });
+  }
+  function lunesSemanaMX() {
+    const d = new Date(diaMX(new Date()) + "T12:00:00Z");
+    d.setUTCDate(d.getUTCDate() - (d.getUTCDay() + 6) % 7);
+    return d.toISOString().slice(0, 10);
+  }
+  function esDeLaSemana(ts, lunes) {
+    // Recién guardado: Firestore todavía no pone la fecha, así que es de ahorita
+    if (!ts) return ts === null;
+    const f = ts.toDate?.() || new Date(ts);
+    return !isNaN(f.getTime()) && diaMX(f) >= lunes;
+  }
+  function rangoSemana(lunes) {
+    const f = (n) => {
+      const d = new Date(lunes + "T12:00:00Z");
+      d.setUTCDate(d.getUTCDate() + n);
+      return d.toLocaleDateString("es-MX", { day: "numeric", month: "short", timeZone: "UTC" });
+    };
+    return `${f(0)} al ${f(6)}`;
+  }
+
   function actualizarStats() {
-    document.getElementById("stat-total").textContent = alumnos.length;
-
-    const semanaAtras = Date.now() - 7 * 24 * 60 * 60 * 1000;
-    const enSemana = alumnos.filter(a => (a.creadoEn?.toMillis?.() || 0) >= semanaAtras).length;
-    document.getElementById("stat-semana").textContent = enSemana;
-
-    document.getElementById("stat-certificados").textContent = certificados.length;
-
-    // Programados
-    const programados = alumnos.filter(a => a.estado === "programado").length;
-    document.getElementById("stat-programados").textContent = `${programados} programados`;
+    // Tarjetas de arriba: solo la semana en curso (lunes a domingo, hora de México)
+    const lunes = lunesSemanaMX();
+    document.getElementById("stat-semana").textContent = alumnos.filter(a => esDeLaSemana(a.creadoEn, lunes)).length;
+    document.getElementById("stat-certificados").textContent = certificados.filter(c => esDeLaSemana(c.creadoEn, lunes)).length;
+    document.querySelectorAll("[data-rango-semana]").forEach(el => { el.textContent = rangoSemana(lunes); });
 
     // ─── Comisiones por período ───
     // Helper: una "venta válida" = alumno con email + nombre + cursoId.
@@ -3691,14 +3699,7 @@
       comisionMes += monto; ventasMes++;
     });
 
-    // KPI principal: solo HOY
-    document.getElementById("stat-comision").textContent = formatMoney(comisionHoy);
-
     const fijaVigente = calcularComisionFija(usuario, null, consultora);
-    document.getElementById("stat-comision-pct").textContent = fijaVigente > 0
-      ? `$${fijaVigente} MXN por venta · ${ventasHoy} hoy`
-      : "Sin comisión definida";
-
     document.getElementById("r-total").textContent = alumnos.length;
     document.getElementById("r-certs").textContent = certificados.length;
     const ingresos = certificados.reduce((s, c) => s + (parseFloat(c.precio) || 0), 0);
@@ -5795,13 +5796,16 @@
       else if (miPos > 0) texto = `de ${total} vendedores en la consultora`;
       document.getElementById("r-pos-text").textContent = texto;
 
-      // KPI principal de ranking
-      const kpiRanking = document.getElementById("stat-ranking");
-      const kpiRankingText = document.getElementById("stat-ranking-text");
-      if (kpiRanking && miPos > 0) {
-        kpiRanking.textContent = `#${miPos}`;
-        kpiRankingText.textContent = `de ${total} en la consultora`;
-      }
+      // Tarjeta de arriba: ranking de la semana, por certificados emitidos
+      const lunes = lunesSemanaMX();
+      const deLaSemana = todosCerts.filter(ce => esDeLaSemana(ce.creadoEn, lunes));
+      const cuantos = (id) => deLaSemana.filter(ce => ce.generadoPor === id).length;
+      const mios = cuantos(usuario.uid);
+      const arriba = compañeros.filter(v => v.id !== usuario.uid && cuantos(v.id) > mios).length;
+      document.getElementById("stat-ranking").textContent = mios > 0 ? `#${arriba + 1}` : "—";
+      document.getElementById("stat-ranking-text").textContent = mios > 0
+        ? `de ${total} en la consultora`
+        : "sin certificados esta semana";
     } catch (e) {
       console.warn("No se pudo calcular ranking", e);
       document.getElementById("r-pos").textContent = "—";
