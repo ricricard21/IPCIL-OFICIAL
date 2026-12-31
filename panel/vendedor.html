@@ -297,6 +297,35 @@
   .estado-programado { background: #ede9fe; color: #5b21b6; }
   .estado-impartido  { background: #dcfce7; color: #166534; }
 
+  /* ═══ Avisar a ponentes ═══ */
+  .pon-dia td { padding: 14px 14px 8px !important; font-size: 13.5px; font-weight: 700; color: var(--text); background: #f8fafc; }
+  .pon-ok { color: #15803d; font-weight: 700; }
+  .pon-falta { color: #b45309; font-weight: 600; }
+  #ponOverlay { z-index: 90; } /* debajo de la ventana de confirmar */
+  #ponentes-tabla { background: #fff; border: 1px solid var(--border); border-radius: 14px; overflow: hidden; }
+  .wa-modal.pon-modal { max-width: 600px; max-height: calc(100vh - 32px); overflow-y: auto; padding-bottom: 0; }
+  .pon-modal .wa-modal-actions { position: sticky; bottom: 0; padding: 12px 0 18px; background: #fff; flex-wrap: wrap; }
+  .pon-campos { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .pon-vista {
+    margin-top: 14px;
+    padding: 12px 14px;
+    max-height: 27vh;
+    overflow-y: auto;
+    font-size: 13px;
+    line-height: 1.45;
+    color: #0f172a;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    background: #e7f8ee;
+    border-radius: 10px;
+  }
+  .pon-nota { margin-top: 10px; font-size: 12.5px; line-height: 1.4; color: #92400e; }
+  .pon-canales { display: flex; flex-wrap: wrap; gap: 16px; margin-top: 14px; font-size: 13px; font-weight: 600; color: #334155; }
+  .pon-canales label { display: flex; align-items: center; gap: 6px; cursor: pointer; }
+  .pon-resultado { margin-top: 12px; font-size: 13px; line-height: 1.5; }
+  @media (max-width: 640px) { .pon-campos { grid-template-columns: 1fr; } }
+  @media (max-width: 1024px) { #btn-ponentes-actualizar { margin-right: 56px; } } /* deja libre el botón de menú */
+
   .empresa-form {
     display: grid;
     grid-template-columns: 1fr 1fr;
@@ -1630,6 +1659,10 @@
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 21h18M5 21V7l7-4 7 4v14M9 9h.01M9 13h.01M9 17h.01M15 9h.01M15 13h.01M15 17h.01"/></svg>
         Empresas
       </button>
+      <button class="sidebar-link" data-view="ponentes">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11v3a1 1 0 0 0 1 1h3l5 4V6L7 10H4a1 1 0 0 0-1 1z"/><path d="M16 9a4 4 0 0 1 0 7M19 6a8 8 0 0 1 0 13"/></svg>
+        Avisar a ponentes
+      </button>
       <button class="sidebar-link" data-view="cronograma">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
         Cronograma
@@ -1758,6 +1791,18 @@
     <!-- ═══════════════════════════════════════════════════ -->
     <!-- CRONOGRAMA (solo lectura)                            -->
     <!-- ═══════════════════════════════════════════════════ -->
+    <!-- ═══ AVISAR A PONENTES (a mano, nada sale solo) ═══ -->
+    <section id="view-ponentes" class="section">
+      <div class="main-header">
+        <div>
+          <h1 class="main-title">Avisar a ponentes</h1>
+          <p class="main-subtitle">Tú decides qué se le manda y cuándo</p>
+        </div>
+        <button class="btn-mini" id="btn-ponentes-actualizar" type="button">Actualizar</button>
+      </div>
+      <div class="sheet-card"><div id="ponentes-tabla"></div></div>
+    </section>
+
     <section id="view-cronograma" class="section">
       <div class="main-header">
         <div>
@@ -2329,6 +2374,63 @@
 </div>
 
 <!-- Modal: Envíos por WhatsApp directo (vía WATI) — Grupo / Membresía / Invitación -->
+<!-- Ventana: avisar al ponente -->
+<div class="wa-modal-overlay" id="ponOverlay">
+  <div class="wa-modal pon-modal" role="dialog" aria-modal="true" aria-labelledby="ponTitulo">
+    <div class="wa-modal-titulo" id="ponTitulo">Avisar al ponente</div>
+    <div class="wa-modal-sub" id="ponSub"></div>
+    <div class="wa-modal-desc" id="ponDesc" style="margin-bottom:12px"></div>
+
+    <div class="wa-tipos" id="ponTipos" style="margin-bottom:12px">
+      <button type="button" class="wa-tipo-chip" data-pontipo="pendiente">Esté al pendiente</button>
+      <button type="button" class="wa-tipo-chip" data-pontipo="confirmado">Su curso sí se abre</button>
+      <button type="button" class="wa-tipo-chip" data-pontipo="accesos">Solo los links</button>
+    </div>
+
+    <div id="ponCamposLinks">
+      <label class="wa-modal-label" for="ponWa">Link del grupo de WhatsApp</label>
+      <input type="text" id="ponWa" class="wa-modal-input" placeholder="https://chat.whatsapp.com/..." autocomplete="off" spellcheck="false">
+      <div class="pon-campos" style="margin-top:12px">
+        <div>
+          <label class="wa-modal-label" for="ponMeet">Link de Google Meet</label>
+          <input type="text" id="ponMeet" class="wa-modal-input" placeholder="https://meet.google.com/..." autocomplete="off" spellcheck="false">
+        </div>
+        <div>
+          <label class="wa-modal-label" for="ponHora">Hora de inicio (si ya la sabes)</label>
+          <input type="time" id="ponHora" class="wa-modal-input">
+        </div>
+      </div>
+    </div>
+
+    <div class="pon-campos" id="ponCamposContacto" style="margin-top:12px">
+      <div id="ponCampoTel">
+        <label class="wa-modal-label" for="ponTel">WhatsApp del ponente (falta)</label>
+        <input type="tel" id="ponTel" class="wa-modal-input" placeholder="10 dígitos" autocomplete="off">
+      </div>
+      <div id="ponCampoEmail">
+        <label class="wa-modal-label" for="ponEmail">Correo del ponente (falta)</label>
+        <input type="email" id="ponEmail" class="wa-modal-input" placeholder="correo@ejemplo.com" autocomplete="off">
+      </div>
+    </div>
+
+    <div class="pon-vista" id="ponVista"></div>
+    <div class="pon-nota" id="ponNota"></div>
+    <div class="pon-canales">
+      <label><input type="checkbox" id="ponCanalWa"> WhatsApp</label>
+      <label><input type="checkbox" id="ponCanalCorreo"> Correo</label>
+    </div>
+
+    <div class="wa-modal-error" id="ponError" role="alert"></div>
+    <div class="pon-resultado" id="ponResultado" role="status"></div>
+
+    <div class="wa-modal-actions">
+      <button class="wa-btn-cancel" id="ponCerrar" type="button">Cancelar</button>
+      <button class="wa-btn-cancel" id="ponPropio" type="button" style="display:none">Mandarlo desde mi WhatsApp</button>
+      <button class="wa-btn-send" id="ponEnviar" type="button">Mandar aviso</button>
+    </div>
+  </div>
+</div>
+
 <div class="wa-modal-overlay" id="waDirectoOverlay">
   <div class="wa-modal">
     <div class="wa-modal-titulo">
@@ -2349,7 +2451,7 @@
       <label class="wa-modal-label">Link del grupo de WhatsApp — <span id="waDirectoAperturaLabel" style="color:#16a34a;font-weight:700">esta apertura</span></label>
       <input type="text" id="waDirectoLinkInput" class="wa-modal-input" placeholder="https://chat.whatsapp.com/..." autocomplete="off" spellcheck="false">
       <div id="waDirectoLinkStatus" style="margin-top:4px;font-size:11px;font-weight:600;display:none"></div>
-      <div style="margin-top:6px;font-size:11px;color:#92400e;background:#fef3c7;border:1px solid #fcd34d;border-radius:6px;padding:6px 10px">⚠️ Este link se guarda <strong>solo para esta fecha de apertura</strong> en cuanto lo pegas — el ponente lo recibirá automáticamente en su aviso. Cada apertura usa su propio grupo nuevo.</div>
+      <div style="margin-top:6px;font-size:11px;color:#92400e;background:#fef3c7;border:1px solid #fcd34d;border-radius:6px;padding:6px 10px">⚠️ Este link se guarda <strong>solo para esta fecha de apertura</strong> en cuanto lo pegas — también queda listo para "Avisar a ponentes". Cada apertura usa su propio grupo nuevo.</div>
       <label class="wa-modal-label" style="margin-top:12px">Link de Google Meet <span style="font-weight:500;color:var(--muted)">(opcional)</span></label>
       <input type="text" id="waDirectoMeetInput" class="wa-modal-input" placeholder="https://meet.google.com/abc-defg-hij" autocomplete="off" spellcheck="false">
       <div id="waDirectoMeetStatus" style="margin-top:4px;font-size:11px;font-weight:600;display:none"></div>
@@ -2502,6 +2604,7 @@
       if (btn.dataset.view === "historial") renderHistorial();
       if (btn.dataset.view === "fieles") renderFieles();
       if (btn.dataset.view === "empresas") renderEmpresas();
+      if (btn.dataset.view === "ponentes") cargarPonentes();
       if (btn.dataset.view === "certificados") renderCertificadosMedida();
     });
   });
@@ -3131,6 +3234,156 @@
       btn.disabled = false; btn.textContent = textoPrevio;
     }
   });
+
+  // ═══════════════════════════════════════════════════════════
+  // AVISAR A PONENTES — a mano. El conteo y el envío los hace la función
+  // avisarPonente, porque este panel solo ve a los alumnos propios.
+  // ═══════════════════════════════════════════════════════════
+  let ponGrupos = [], ponTextos = {}, ponG = null, ponTipo = "pendiente", ponSalio = false, ponCarga = 0;
+  const ponEl = (id) => document.getElementById(id);
+  const avisarPonente = (datos) => httpsCallable(functions, "avisarPonente")(datos).then(r => r.data);
+  const ponNombre = { pendiente: "Esté al pendiente", confirmado: "Sí se abre", accesos: "Links" };
+  const ponDia = (f) => new Date(f + "T12:00:00Z").toLocaleDateString("es-MX", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" }).replace(",", "");
+  const ponCuando = (ms) => new Date(ms).toLocaleString("es-MX", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit", timeZone: "America/Mexico_City" });
+
+  async function cargarPonentes() {
+    const cont = ponEl("ponentes-tabla"), vez = ++ponCarga;
+    if (!ponGrupos.length) cont.innerHTML = '<div class="loading"><div class="spinner"></div><div class="loading-text">Cargando...</div></div>';
+    try {
+      const d = await avisarPonente({ accion: "listar" });
+      if (vez !== ponCarga) return;
+      ponGrupos = d.grupos || []; ponTextos = d.textos || {};
+      renderPonentes();
+    } catch (e) {
+      if (vez !== ponCarga) return;
+      console.error("[PONENTES]", e);
+      cont.innerHTML = `<div class="empty-apertura"><strong>No se pudieron cargar los grupos</strong>${escapeHtml(["internal", "not-found", "functions/internal", "functions/not-found"].includes(e.code) ? "Falta instalar esta función en el sistema, o no hay internet." : e.message || "Intenta de nuevo.")}</div>`;
+    }
+  }
+
+  function renderPonentes() {
+    const cont = ponEl("ponentes-tabla");
+    if (!ponGrupos.length) { cont.innerHTML = '<div class="empty-apertura"><strong>No hay grupos próximos</strong>Aquí salen los grupos con inscritos de hoy a 21 días.</div>'; return; }
+    let dia = "";
+    const filas = ponGrupos.map((g, i) => {
+      const cab = g.fecha !== dia ? `<tr class="pon-dia"><td colspan="5">${escapeHtml(ponDia(dia = g.fecha).replace(/^./, c => c.toUpperCase()))}</td></tr>` : "";
+      const hechos = Object.entries(g.enviados).sort((a, b) => b[1].en - a[1].en);
+      return cab + `<tr>
+        <td><div class="celda-fuerte">${escapeHtml(g.curso)}</div><div class="${g.ponente ? "celda-mute" : "pon-falta"}">${escapeHtml(g.ponente || "Sin ponente")}</div></td>
+        <td style="white-space:nowrap"><span class="${g.completo ? "pon-ok" : ""}">${g.inscritos} de ${g.minimo}</span></td>
+        <td>${g.whatsapp && g.meet ? '<span class="pon-ok">Listos</span>' : `<span class="celda-mute">Falta ${!g.whatsapp && !g.meet ? "WhatsApp y Meet" : g.whatsapp ? "Meet" : "WhatsApp"}</span>`}</td>
+        <td>${hechos.length ? hechos.slice(0, 2).map(([t, e]) => `<div class="celda-mute"><strong>${ponNombre[t]}</strong> · ${ponCuando(e.en)}</div>`).join("") : '<span class="celda-mute">Nada todavía</span>'}</td>
+        <td style="text-align:right;white-space:nowrap"><button class="${g.sugerido ? "btn-mini-wa" : "btn-mini"}" data-avisar-ponente="${i}" type="button">Avisar</button></td>
+      </tr>`;
+    }).join("");
+    cont.innerHTML = `<div style="overflow-x:auto"><table class="tabla-simple">
+      <thead><tr><th>Curso y ponente</th><th>Inscritos</th><th>Links</th><th>Ya se le mandó</th><th></th></tr></thead>
+      <tbody>${filas}</tbody></table></div>`;
+    cont.querySelectorAll("[data-avisar-ponente]").forEach(b => b.addEventListener("click", () => abrirPonente(ponGrupos[+b.dataset.avisarPonente])));
+  }
+
+  function abrirPonente(g) {
+    if (!g.ponente) { toast("Este curso no tiene ponente. Pídele a coordinación que lo capture.", "error"); return; }
+    ponG = g; ponSalio = false;
+    ponEl("ponSub").textContent = g.ponente;
+    ponEl("ponDesc").textContent = `${g.curso} · ${ponDia(g.fecha)} · ${g.inscritos} de ${g.minimo} inscritos`;
+    ponEl("ponWa").value = g.whatsapp; ponEl("ponMeet").value = g.meet; ponEl("ponHora").value = ""; ponEl("ponTel").value = ""; ponEl("ponEmail").value = "";
+    ponEl("ponCampoTel").style.display = g.telefono ? "none" : ""; ponEl("ponCampoEmail").style.display = g.email ? "none" : "";
+    ponEl("ponCamposContacto").style.display = g.telefono && g.email ? "none" : "";
+    ponEl("ponCanalWa").checked = !!g.telefono; ponEl("ponCanalCorreo").checked = !!g.email;
+    elegirTipoPonente(g.sugerido || (g.enviados.confirmado ? "accesos" : g.completo ? "confirmado" : "pendiente"));
+    ponEl("ponOverlay").classList.add("open");
+  }
+
+  function elegirTipoPonente(t) {
+    ponTipo = t;
+    document.querySelectorAll("#ponTipos .wa-tipo-chip").forEach(c => c.classList.toggle("active", c.dataset.pontipo === t));
+    ponEl("ponCamposLinks").style.display = t === "pendiente" ? "none" : "";
+    ponEl("ponError").textContent = ""; ponEl("ponResultado").textContent = ""; ponEl("ponPropio").style.display = "none";
+    ponEl("ponEnviar").style.display = ""; ponEl("ponEnviar").disabled = false; ponEl("ponEnviar").textContent = "Mandar aviso"; ponEl("ponCerrar").textContent = ponSalio ? "Cerrar" : "Cancelar";
+    pintarVistaPonente();
+  }
+
+  // El mismo texto que arma el servidor (valores, en avisos-ponente.js)
+  function textoPonente() {
+    const wa = ponEl("ponWa").value.trim(), meet = limpiarLinkMeet(ponEl("ponMeet").value) || "", h = ponEl("ponHora").value.split(":");
+    const hora = h.length > 1 ? ` a las ${h[0] % 12 || 12}:${h[1]} ${h[0] >= 12 ? "PM" : "AM"}` : "", breve = "se lo compartiremos en breve";
+    const v = ponTipo === "pendiente"
+      ? [ponG.ponente, ponG.curso, ponG.inscritos === 1 ? "1 alumno inscrito" : `${ponG.inscritos} alumnos inscritos`, ponDia(ponG.fecha)]
+      : [ponG.ponente, ponG.curso, ponDia(ponG.fecha) + hora, wa || breve, meet || (wa ? "se lo compartiremos en el grupo" : breve)];
+    return (ponTextos[ponTipo] || "").replace(/\{\{(\d)\}\}/g, (_, n) => v[n - 1]);
+  }
+
+  function pintarVistaPonente() {
+    ponEl("ponVista").innerHTML = escapeHtml(textoPonente()).replace(/\*(.+?)\*/g, "<strong>$1</strong>");
+    const ya = ponG.enviados[ponTipo], notas = [];
+    if (ya) notas.push(`Este mensaje ya se le mandó el ${ponCuando(ya.en)}${ya.por ? ` (${ya.por})` : ""}.`);
+    if (ponTipo === "confirmado" && !ponG.completo) notas.push(`El grupo lleva ${ponG.inscritos} de ${ponG.minimo}. Mándalo solo si ya decidieron abrirlo.`);
+    if (ponTipo === "pendiente" && ponG.completo) notas.push("Este grupo ya llegó a su mínimo.");
+    ponEl("ponNota").textContent = notas.join(" ");
+  }
+
+  function datosPonente() {
+    const links = ponTipo !== "pendiente", meet = ponEl("ponMeet").value.trim(), wa = ponEl("ponWa").value.trim();
+    if (links && wa && !/^https:\/\/chat\.whatsapp\.com\/[A-Za-z0-9]+/.test(wa)) throw new Error("El link del grupo no parece válido. Debe empezar con https://chat.whatsapp.com/");
+    if (links && meet && !limpiarLinkMeet(meet)) throw new Error("El link de Meet no parece válido. Debe ser como https://meet.google.com/abc-defg-hij");
+    if (ponTipo === "accesos" && !wa && !meet) throw new Error("Pon el link del grupo de WhatsApp o el de Meet.");
+    return { cursoId: ponG.cursoId, fecha: ponG.fecha, tipo: ponTipo, telefono: ponEl("ponTel").value.trim(), email: ponEl("ponEmail").value.trim(),
+      ...(links ? { hora: ponEl("ponHora").value, whatsappLink: wa, meetLink: meet ? limpiarLinkMeet(meet) : "" } : {}) };
+  }
+
+  async function enviarPonente() {
+    const btn = ponEl("ponEnviar"), err = ponEl("ponError"), g = ponG, tipo = ponTipo; let datos;
+    if (btn.disabled) return;
+    err.textContent = "";
+    const canales = [ponEl("ponCanalWa").checked && "whatsapp", ponEl("ponCanalCorreo").checked && "correo"].filter(Boolean);
+    try { datos = datosPonente(); if (!canales.length) throw new Error("Elige WhatsApp, correo o los dos."); } catch (e) { err.textContent = e.message; return; }
+    btn.disabled = true;
+    if (g.enviados[tipo] && !(await confirmar({ titulo: "¿Mandarlo otra vez?", mensaje: `A ${g.ponente} ya se le mandó este mensaje.`, btnOk: "Sí, mandar" }))) { btn.disabled = false; return; }
+    btn.textContent = "Mandando...";
+    try {
+      const r = await avisarPonente({ accion: "enviar", ...datos, canales, repetir: !!g.enviados[tipo] });
+      const linea = (n, v) => !v ? "" : v === "enviado" ? `<div class="pon-ok">${n}: enviado</div>` : `<div class="pon-falta">${n}: no salió (${escapeHtml(v)})</div>`;
+      if (ponG === g && ponTipo === tipo) {
+        ponEl("ponResultado").innerHTML = linea("WhatsApp", r.whatsapp) + linea("Correo", r.correo);
+        ponEl("ponPropio").style.display = canales.includes("whatsapp") && r.whatsapp !== "enviado" && (g.telefono || datos.telefono) ? "" : "none";
+        if (r.ok) { btn.style.display = "none"; ponSalio = true; ponEl("ponCerrar").textContent = "Cerrar"; }
+      }
+      if (r.ok) toast(`Aviso enviado a ${g.ponente}`, "success");
+      await refrescarPonente(g);
+    } catch (e) {
+      console.error("[PONENTES] enviar", e);
+      if (ponG === g) err.textContent = e.message || "No se pudo mandar. Intenta de nuevo.";
+      if (/already-exists/.test(e.code || "")) await refrescarPonente(g);
+    } finally { btn.disabled = false; btn.textContent = "Mandar aviso"; }
+  }
+
+  // Después de mandar, la ventana abierta queda con los datos nuevos del grupo
+  async function refrescarPonente(g) {
+    await cargarPonentes();
+    if (ponG !== g) return;
+    ponG = ponGrupos.find(x => x.cursoId === g.cursoId && x.fecha === g.fecha) || g;
+  }
+
+  // Si WATI no lo pudo mandar: se abre el WhatsApp de quien está en el panel, con el texto listo
+  async function ponenteDesdeMiWhatsApp() {
+    let datos; const g = ponG;
+    try { datos = datosPonente(); } catch (e) { ponEl("ponError").textContent = e.message; return; }
+    const tel = (g.telefono || datos.telefono).replace(/\D/g, "");
+    window.open(`https://wa.me/${tel.length === 10 ? "52" + tel : tel}?text=${encodeURIComponent(textoPonente())}`, "_blank", "noopener");
+    ponEl("ponPropio").style.display = "none";
+    try { await avisarPonente({ accion: "anotar", ...datos }); await refrescarPonente(g); } catch (e) { console.error("[PONENTES] anotar", e); }
+  }
+
+  document.querySelectorAll("#ponTipos .wa-tipo-chip").forEach(c => c.addEventListener("click", () => elegirTipoPonente(c.dataset.pontipo)));
+  ["ponWa", "ponMeet", "ponHora"].forEach(id => ponEl(id).addEventListener("input", () => { ponEl("ponError").textContent = ""; pintarVistaPonente(); }));
+  ponEl("ponMeet").addEventListener("change", () => { const m = limpiarLinkMeet(ponEl("ponMeet").value); if (m) ponEl("ponMeet").value = m; });
+  ponEl("ponTel").addEventListener("input", () => { ponEl("ponCanalWa").checked = !!ponEl("ponTel").value.trim(); });
+  ponEl("ponEmail").addEventListener("input", () => { ponEl("ponCanalCorreo").checked = !!ponEl("ponEmail").value.trim(); });
+  ponEl("ponEnviar").addEventListener("click", enviarPonente);
+  ponEl("ponPropio").addEventListener("click", ponenteDesdeMiWhatsApp);
+  ponEl("ponCerrar").addEventListener("click", () => ponEl("ponOverlay").classList.remove("open"));
+  ponEl("btn-ponentes-actualizar").addEventListener("click", cargarPonentes);
 
   // ═══════════════════════════════════════════════════════════
   // EMPRESAS — cartera de la consultora, no del vendedor
