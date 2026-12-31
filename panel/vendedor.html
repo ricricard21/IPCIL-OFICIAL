@@ -2350,6 +2350,10 @@
       <input type="text" id="waDirectoLinkInput" class="wa-modal-input" placeholder="https://chat.whatsapp.com/..." autocomplete="off" spellcheck="false">
       <div id="waDirectoLinkStatus" style="margin-top:4px;font-size:11px;font-weight:600;display:none"></div>
       <div style="margin-top:6px;font-size:11px;color:#92400e;background:#fef3c7;border:1px solid #fcd34d;border-radius:6px;padding:6px 10px">⚠️ Este link se guarda <strong>solo para esta fecha de apertura</strong> en cuanto lo pegas — el ponente lo recibirá automáticamente en su aviso. Cada apertura usa su propio grupo nuevo.</div>
+      <label class="wa-modal-label" style="margin-top:12px">Link de Google Meet <span style="font-weight:500;color:var(--muted)">(opcional)</span></label>
+      <input type="text" id="waDirectoMeetInput" class="wa-modal-input" placeholder="https://meet.google.com/abc-defg-hij" autocomplete="off" spellcheck="false">
+      <div id="waDirectoMeetStatus" style="margin-top:4px;font-size:11px;font-weight:600;display:none"></div>
+      <div style="margin-top:4px;font-size:11px;color:var(--muted)">Si lo pones, va en el mismo mensaje que el del grupo.</div>
     </div>
 
     <!-- Campos: Membresía -->
@@ -4852,6 +4856,13 @@
   let waDirectoBloqueEl = null;
   let waDirectoTipo = "grupo"; // grupo | membresia | invitacion | software
   let waDirectoLinkGuardado = ""; // último link guardado en Firestore para esta apertura
+  let waDirectoMeetGuardado = ""; // igual, para el de Google Meet
+
+  // Saca el link de Meet limpio de lo que peguen (con o sin https, o la invitación completa)
+  function limpiarLinkMeet(texto) {
+    const m = String(texto || "").match(/meet\.google\.com\/([a-z]{3}-[a-z]{4}-[a-z]{3})(?![a-z-])/i);
+    return m ? "https://meet.google.com/" + m[1].toLowerCase() : "";
+  }
   let invDescuentoActual = "50";
 
   // Normalización local (espejo del backend) solo para PREVIEW en el modal
@@ -4961,6 +4972,10 @@
     waDirectoLinkGuardado = document.getElementById("waDirectoLinkInput").value.trim();
     const stEl = document.getElementById("waDirectoLinkStatus");
     stEl.style.display = "none"; stEl.textContent = "";
+    // El de Meet es solo de esta fecha: sin respaldo, para no mandar el de otro grupo
+    waDirectoMeetGuardado = akActual ? ((cursoObj?.meetLinks || {})[akActual] || "").trim() : "";
+    document.getElementById("waDirectoMeetInput").value = waDirectoMeetGuardado;
+    document.getElementById("waDirectoMeetStatus").style.display = "none";
     // Mostrar la fecha de la apertura en el label
     const lblAp = document.getElementById("waDirectoAperturaLabel");
     if (akActual) {
@@ -5048,6 +5063,36 @@
     }
   });
 
+  // Auto-guardar el de Meet al salir del campo, igual que el del grupo
+  document.getElementById("waDirectoMeetInput").addEventListener("blur", async () => {
+    const cursoId = waDirectoCursoId;
+    const akOk = (aperturaActual && /^\d{4}-\d{2}-\d{2}$/.test(aperturaActual)) ? aperturaActual : null;
+    const input = document.getElementById("waDirectoMeetInput");
+    const link = limpiarLinkMeet(input.value);
+    if (!cursoId || !link) return;
+    input.value = link;
+    document.getElementById("waDirectoLinkError").textContent = "";
+    if (!akOk || link === waDirectoMeetGuardado) return;
+
+    const stEl = document.getElementById("waDirectoMeetStatus");
+    stEl.style.display = "block";
+    stEl.style.color = "#5f7186";
+    stEl.textContent = "Guardando link…";
+    try {
+      await httpsCallable(functions, "guardarLinkApertura")({ cursoId, aperturaKey: akOk, meetLink: link });
+      const cL = cursos.find(c => c.id === cursoId);
+      if (cL) cL.meetLinks = { ...(cL.meetLinks || {}), [akOk]: link };
+      if (waDirectoCursoId !== cursoId) return; // ya abrieron otro curso
+      waDirectoMeetGuardado = link;
+      stEl.style.color = "#16a34a";
+      stEl.textContent = "✓ Link de Meet guardado para esta apertura";
+    } catch (err) {
+      console.error("[LINK-MEET] Error guardando:", err);
+      stEl.style.color = "#dc2626";
+      stEl.textContent = "✗ No se pudo guardar el de Meet: " + (err.message || "error");
+    }
+  });
+
   document.getElementById("waDirectoCancel").addEventListener("click", cerrarModalWaDirecto);
   document.getElementById("waDirectoOverlay").addEventListener("click", (e) => {
     if (e.target === e.currentTarget) cerrarModalWaDirecto();
@@ -5072,8 +5117,15 @@
         errEl.textContent = "El link no parece válido. Debe ser tipo https://chat.whatsapp.com/XXXX";
         return;
       }
+      const meetTxt = (document.getElementById("waDirectoMeetInput").value || "").trim();
+      const meetLink = limpiarLinkMeet(meetTxt);
+      if (meetTxt && !meetLink) {
+        errEl.textContent = "El link de Meet no parece válido. Debe ser tipo https://meet.google.com/abc-defg-hij, o deja el campo vacío.";
+        return;
+      }
       fnName = "enviarRecordatorioWhatsApp";
       payload.whatsappLink = waLink;
+      if (meetLink) payload.meetLink = meetLink;
       if (aperturaActual && /^\d{4}-\d{2}-\d{2}$/.test(aperturaActual)) payload.aperturaKey = aperturaActual;
     } else if (waDirectoTipo === "membresia") {
       const nombreMem = (document.getElementById("vipNombreInput").value || "").trim();
@@ -5109,6 +5161,7 @@
           cLocal.whatsappLink = payload.whatsappLink;
           if (payload.aperturaKey) {
             cLocal.whatsappLinks = { ...(cLocal.whatsappLinks || {}), [payload.aperturaKey]: payload.whatsappLink };
+            if (payload.meetLink) cLocal.meetLinks = { ...(cLocal.meetLinks || {}), [payload.aperturaKey]: payload.meetLink };
           }
         }
       } else if (waDirectoTipo === "membresia" && consultora) {
